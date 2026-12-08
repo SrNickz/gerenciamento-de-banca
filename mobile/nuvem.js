@@ -346,8 +346,15 @@ const offline=()=>{
 const review=reason=>{pending=true;setStatus('escolha qual versão manter','bad',reason||'Use Enviar ou Receber logo abaixo. Nada é substituído sem você escolher.')};
 const lostSession=()=>{connected=false;setStatus('entre de novo','bad','A sessão expirou. Entre com seu usuário e senha.');showLogin()};
 
+/* v53cy: mudança de configuração vinda de outro aparelho aplica sozinha assim que você para de mexer (4 s sem clicar/digitar,
+   sem campo em edição nem janela aberta) — antes só aplicava ao voltar para a aba, e se a aba já estava aberta precisava F5 */
+let ultimoUso=0,querCheio=false;
+['pointerdown','keydown','wheel','touchstart','input'].forEach(ev=>addEventListener(ev,()=>{ultimoUso=Date.now()},{passive:true,capture:true}));
+const livre=()=>Date.now()-ultimoUso>4000&&!document.querySelector('dialog[open],.modal.open,#nvCod')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!(document.activeElement&&document.activeElement.isContentEditable);
 async function reconcile(modo){
- if(busy||!sess)return;
+ if(!sess)return;
+ if(busy){if(modo!=='tick')querCheio=true;return}
+ if(modo!=='tick')querCheio=false;
  busy=true;if(!lastLabel.startsWith('offline'))setStatus(connected?lastLabel:'conectando…',connected?'ok':'muted');
  try{
   const result=await request('state');
@@ -355,7 +362,7 @@ async function reconcile(modo){
   if(result.status!==200)throw new Error('nuvem inacessível');
   connected=true;remoteHash=result.data?hash(result.data):'';
   setRemoteLook(result.data?.look);
-  if(result.data){setRemoteCfg(result.data.cfg);if(followCfg(modo!=='tick'))return}
+  if(result.data){setRemoteCfg(result.data.cfg);if(followCfg(modo!=='tick'||livre()))return}
   if(followLook())return;
   const local=extract(),localHash=hash(local);
   if(result.data===null){
@@ -389,7 +396,7 @@ async function reconcile(modo){
   if(response.status===409){queued=true;return} // outro aparelho gravou no meio: tenta de novo em seguida
   offline();
  }catch(e){if(!sess)lostSession();else offline()}
- finally{sending=false;busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'');if(queued){queued=false;setTimeout(()=>reconcile('tick'),180)}}
+ finally{sending=false;busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'');if(queued||querCheio){const m=querCheio?'cheio':'tick';queued=false;querCheio=false;setTimeout(()=>reconcile(m),180)}}
 }
 function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(busy){queued=true;return}reconcile('tick')},1200)}
 window.addEventListener('banca:save',()=>{
@@ -642,6 +649,14 @@ html[data-mobile-app="1"] .mobile-masthead:has(#nvPerfil .nv-menu:not([hidden]))
 #nvCod .nv-cb button:hover{background:rgba(255,255,255,.12)}
 #nvCod .nv-chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;margin-bottom:12px;cursor:pointer}
 #nvCod .nv-go{width:100%;height:50px;border:0;border-radius:18px;font:inherit;font-size:16px;font-weight:700;color:#141414;cursor:pointer;background:linear-gradient(135deg,#ffd76a,#ff9a5a)}
+#nvCod.nv-dica .nv-cc{max-width:420px}
+#nvCod .nv-i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font:700 12px/1 Georgia,serif;font-style:italic;vertical-align:-3px;color:#9fc0ff}
+#nvCod .nv-path{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:0 0 10px}
+#nvCod .nv-path span{padding:7px 11px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:13px;font-weight:600}
+#nvCod .nv-path span:last-child{background:rgba(255,215,106,.14);border-color:rgba(255,215,106,.4);color:#ffd76a}
+#nvCod .nv-path i{opacity:.45;font-style:normal}
+#nvCod .nv-mini{font-size:12.5px;opacity:.6;margin-bottom:14px}
+#nvCod.nv-dica .nv-cb{margin:0 0 10px}
 #nvCod .nv-go[disabled]{opacity:.45;cursor:not-allowed}
 #nvLogin .nv-cfg{margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(255,180,80,.12);font-size:12.5px;line-height:1.4}
 /* ---------- v53cw: tela de entrada profissional — mesa escura, fichas/dados 3D do próprio site (gl53), cartão sóbrio ---------- */
@@ -697,6 +712,12 @@ html[data-mobile-app="1"] .mobile-masthead:has(#nvPerfil .nv-menu:not([hidden]))
 #nvLogin .nv-vis{height:46px;margin-top:6px;border-radius:14px;border-color:#262e3b;background:transparent;font-weight:600}
 #nvLogin .nv-vis:hover{background:rgba(255,255,255,.04);border-color:#323b4b;transform:none}
 #nvLogin .nv-swap{color:#d9b45e;font-weight:600}
+/* v53cz: os efeitos de botão do site (crescer, ímã, afundar) mexiam no transform e tiravam o olho da senha do lugar.
+   Na tela de entrada os botões ficam parados: o olho é centrado sem transform. Dentro da camada banca-v53 para ganhar das regras do site. */
+@layer banca-v53{html #nvLogin button:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12),html #nvLogin button:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):is(:hover,:active,:focus,:focus-visible,.ly53,.k-hov){transform:none!important;translate:none!important;scale:none!important;rotate:none!important;animation:none!important}
+html #nvLogin .nv-eye:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12),html #nvLogin .nv-eye:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):is(:hover,:active,:focus,:focus-visible,.ly53,.k-hov){position:absolute!important;top:0!important;bottom:0!important;right:8px!important;margin:auto 0!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:12px!important;box-shadow:none!important;filter:none!important;transition:opacity .2s,background-color .2s!important}
+html #nvLogin .nv-eye:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):is(:hover,:focus-visible){background:rgba(255,255,255,.06)!important;opacity:1!important}
+html #nvLogin .nv-go:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):hover{filter:brightness(1.05)!important}}
 #nvLogin :is(.nv-vis,.nv-swap,.nv-forgot,.nv-eye):not(#k1):not(#k2){box-shadow:none!important;outline:none;filter:none!important;animation:none}
 #nvLogin :is(.nv-vis,.nv-swap,.nv-forgot):focus-visible{outline:2px solid rgba(217,180,94,.6)!important;outline-offset:2px}
 #nvLogin .nv-foot{margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);text-align:center;font-size:11.5px;opacity:.45}
@@ -749,7 +770,7 @@ let isNew=false,isRec=false;
 const $vis=L.querySelector('.nv-vis');
 function entraVisitante(){visitante=true;try{localStorage.setItem(VIS,'1')}catch(_){}
  delete document.documentElement.dataset.auth;setStatus('visitante · dados só neste aparelho','muted','Sem conta: nada vai para a nuvem. Crie uma conta pela bolinha no topo para guardar na nuvem.');pintaPerfil()}
-$vis.addEventListener('click',entraVisitante);
+$vis.addEventListener('click',()=>{entraVisitante();avisoDepois()});
 const $code=L.querySelector('#nvCode'),$forgot=L.querySelector('.nv-forgot'),$sub=L.querySelector('.nv-sub');
 function modo(m){ // 'entrar' | 'criar' | 'recuperar'
  isNew=m==='criar';isRec=m==='recuperar';L.dataset.new=isNew?'1':'0';L.dataset.rec=isRec?'1':'0';$err.textContent='';
@@ -804,18 +825,42 @@ L.querySelector('form').addEventListener('submit',async e=>{
   const criou=isNew;$p.value='';$p2.value='';$code.value='';modo('entrar');delete document.documentElement.dataset.auth;syncSair();
   if(novoCod)await mostraCodigo(novoCod,'Senha trocada! Este é seu código novo');
   else if(criou&&REC){try{await gravaCodigoNovo('Conta criada! Guarde seu código')}catch(_){try{toast('Não deu para criar o código de recuperação agora. Crie depois no seu perfil (bolinha no topo).')}catch(__){}}}
-  pending=false;await reconcile();
+  pending=false;await reconcile();avisoDepois();
  }catch(err){
   $err.textContent=err instanceof AuthError?(MSG[err.code]||('Não deu para entrar ('+err.code+').')):'Sem conexão com a nuvem. Confira a internet.';
  }finally{$go.disabled=false}
 });
 
+/* ---------- aviso das dicas no primeiro acesso (site público) ---------- */
+const AVD=!!(C.cadastro||VISOK);
+let avisoAberto=false;
+function avisoDicas(){
+ if(!AVD||avisoAberto||typeof S==='undefined'||!S||!S.set||S.set.avDicas)return;
+ if(document.documentElement.dataset.auth==='out'||document.getElementById('nvCod')){setTimeout(avisoDicas,800);return}
+ avisoAberto=true;
+ try{S.set.infoOn=1;S.set.avDicas=1;document.documentElement.dataset.info='1';save()}catch(_){}
+ const d=document.createElement('div');d.id='nvCod';d.className='nv-dica';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="nv-cc"><div class="nv-ci" aria-hidden="true">💡</div><h2>As dicas estão ligadas</h2>
+ <p>Os botões <b class="nv-i">i</b> espalhados pelo site explicam cada parte. Toque ou passe o mouse para ver.</p>
+ <div class="nv-path"><span>⚙ Configurações</span><i>›</i><span>🧭 Menu e layout</span><i>›</i><span>Página</span><i>›</i><span>Botões de informação</span></div>
+ <p class="nv-mini">É ali que você desliga (ou liga de novo) quando quiser.</p>
+ <div class="nv-cb"><button type="button" data-c="off">Desligar dicas</button></div>
+ <button type="button" class="nv-go" data-c="ok">Entendi</button></div>`;
+ d.addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;
+  if(c==='off'){const s=document.getElementById('sInfo');
+   if(s){s.value='0';s.dispatchEvent(new Event('change',{bubbles:true}))}else{S.set.infoOn=0;document.documentElement.dataset.info='0';save()}
+   try{toast('Dicas desligadas. Para ligar de novo: ⚙ Configurações › Menu e layout › Página.')}catch(_){}}
+  d.remove();avisoAberto=false;try{flushSave()}catch(_){}});
+ document.body.append(d);setTimeout(()=>d.querySelector('.nv-go').focus(),60);
+}
+const avisoDepois=()=>setTimeout(()=>{if(!document.hidden)avisoDicas();else addEventListener('visibilitychange',()=>avisoDicas(),{once:true})},1400);
+
 /* ---------- início ---------- */
-if(!sess){if(visitante)entraVisitante();else{setStatus('entre na sua conta','bad');showLogin()}}
-else{setStatus('conectando…','muted');reconcile()}
+if(!sess){if(visitante){entraVisitante();avisoDepois()}else{setStatus('entre na sua conta','bad');showLogin()}}
+else{setStatus('conectando…','muted');reconcile().finally(avisoDepois)}
 setInterval(()=>{if(!document.hidden&&sess&&!busy)reconcile('tick')},6000);
-window.addEventListener('focus',()=>{if(sess&&!busy)reconcile()});
-window.addEventListener('pageshow',()=>{if(sess&&!busy)reconcile()});
+window.addEventListener('focus',()=>{if(sess)reconcile()});
+window.addEventListener('pageshow',()=>{if(sess)reconcile()});
 window.addEventListener('online',()=>{if(sess)reconcile()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)reconcile()});
 })();

@@ -187,7 +187,9 @@ const PFX=(()=>{
  /* Confete ao bater o Stop Win. */
  function confetti(x,y){
   const o=cfg('conf'),pw=+o.pw||5,sz=+o.sz||5,sp=+o.sp||5,sc=sz/5;
-  emit({...o,x,y,count:Math.min(140,pw*12),size:(4+3*sc)*(o.shape==='coin'?1.6:1),speed:(260+sp*55)*Math.max(.6,sc),angle:-Math.PI/2,spread:Math.PI*1.25,life:1.6+(10-sp)*.12,grav:720,drag:.985,spin:6,alpha:1,shrink:false});
+  /* v53cw: tamanho na mesma escala das partículas da exclusão (antes 7 px de raio no tamanho 5, quase o dobro das
+     da exclusão: o confete do Stop Win parecia "grandão"). Tamanho 5 = 4 px, igual às estrelas/triângulos de excluir. */
+  emit({...o,x,y,count:Math.min(140,pw*12),size:(2.4+1.6*sc)*(o.shape==='coin'?1.5:1),speed:(260+sp*55)*Math.max(.6,sc),angle:-Math.PI/2,spread:Math.PI*1.25,life:1.6+(10-sp)*.12,grav:720,drag:.985,spin:6,alpha:1,shrink:false});
  }
  /* Exclusão: partículas nascem em toda a área visível da caixa e saem na direção escolhida. */
  function burstRect(el,dir){
