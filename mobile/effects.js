@@ -22,7 +22,6 @@ const EFR=[['spot','Luz que segue o mouse','Mouse','pw,sz',{on:1,pw:1,sz:3}],['r
 ['clickRings','Anéis de luz ao clicar','Cliques','pw,sz,sp',{}],
 ['clickCard','Pulso ao clicar em card','Cliques','pw,sz,sp',{}],
 ['btnGrow','Anel de luz no botão (hover)','Botões extra','pw,sz,sp',{}],
-['btnFloat','Botões flutuantes','Botões extra','pw,sz,sp',{}],
 ['btnWiggle','Botão balança no hover','Botões extra','pw,sz,sp',{}],
 ['btnBorder','Borda animada em botões','Botões extra','pw,sz,sp',{}],
 ['btnShadow','Sombra expansiva do botão','Botões extra','pw,sz,sp',{}],
@@ -64,7 +63,7 @@ function syncFloatClocks(section){
  // Delay negativo é calculado ANTES de mostrar a aba. Nada inicia atrasado.
  section.style.setProperty('--sync-card',`${-((now+1700)%durationCard)}ms`);
  section.style.setProperty('--sync-panel',`${-((now+2200)%durationBox)}ms`);
- section.style.setProperty('--sync-btn',`${-((now+1400)%(32000/Math.max(1,EP('btnFloat','sp'))))}ms`);
+ section.style.setProperty('--sync-btn',`${-((now+1400)%(32000/Math.max(1,(S.set.fx.ef.btnFloat?.sp||5)/* v53da: efeito removido */)))}ms`);
  section.style.setProperty('--sync-sweep',`${-((now+3500)%7000)}ms`);
  section.style.setProperty('--sync-title',`${-((now+700)%4500)}ms`);
  // O deslocamento de fase herda do contêiner: não atualizar centenas de filhos a cada entrada.

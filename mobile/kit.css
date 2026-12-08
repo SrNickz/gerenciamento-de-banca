@@ -2044,18 +2044,12 @@ html[data-mobile-app="1"] .wgrid>.wd[data-ht="t"]:not(#k1):not(#k2)>.ch{height:3
 html[data-mobile-app="1"] .wgrid>.wd[data-ht="x"]:not(#k1):not(#k2)>.ch{height:440px!important}
 }
 
-/* v53cy (3ª versão) — BOTÕES: flutuar LISO e texto nítido/preso à caixa quando o mouse está em cima.
-   Causa: o botão flutua/balança em frações de pixel; com escala 125% ou zoom ≠ 100% o navegador encaixa as letras no
-   pixel inteiro da tela, mas a borda e o fundo não → o texto "flutuava" fora do lugar dentro do botão.
-   1ª tentativa (camada 3D, como nos cards): texto preso, mas borrado em 125%. 2ª: arredondar SEMPRE para pixels inteiros:
-   nítido e preso, mas a flutuação ficou aos pulinhos. Agora:
-   - parado/de longe: a flutuação é a de sempre (lisa, anima o translate direto, como antes da v53cy);
-   - com o mouse em cima, ao clicar ou com foco: o deslocamento (flutuar + ímã + afundar) é arredondado para pixels inteiros
-     da tela (--dpx53 = 1 pixel da tela em px do CSS, gravado pelo effects.js; muda junto com o zoom). A mesma animação
-     também anima --fy53 (a altura da flutuação), que é o que o arredondamento usa. Nenhum efeito removido. */
-@property --fy53{syntax:'<length>';inherits:false;initial-value:0px}
-@keyframes btnFly{0%,100%{translate:var(--mgx,0px) var(--mgy,0px);--fy53:0px}50%{translate:var(--mgx,0px) calc(var(--mgy,0px) + var(--btnFloat-pw,5)*-.25px - var(--btnFloat-sz,5)*.18px);--fy53:calc(var(--btnFloat-pw,5)*-.25px - var(--btnFloat-sz,5)*.18px)}}
-@layer banca-v53{html :where(main,header.top,dialog) button:where(:not(.info-button,.ex-card,.rep-day,.layout-grip)):not(#side button,main .t button,#nvLogin button,.op .tm>button[data-tm]):is(:hover,.k-hov,:active,:focus-visible):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15){translate:round(nearest,var(--mgx,0px),var(--dpx53,.01px)) round(nearest,calc(var(--mgy,0px) + var(--fy53,0px)),var(--dpx53,.01px))!important}
+/* v53cy/v53da — BOTÕES: o Nick pediu para tirar a flutuação dos botões do site inteiro (e a opção "Botões flutuantes"
+   saiu de Personalizar → Efeitos, effects.js). A animação btnFly ficou vazia: nenhum botão flutua, mesmo com config antiga.
+   Mantido: com o mouse em cima/ao clicar, o deslocamento (ímã e afundar) é arredondado para pixels inteiros da tela
+   (--dpx53, gravado pelo effects.js), para o texto não desalinhar da caixa. Crescer, ímã, balançar, afundar e brilho continuam. */
+@keyframes btnFly{}
+@layer banca-v53{html :where(main,header.top,dialog) button:where(:not(.info-button,.ex-card,.rep-day,.layout-grip)):not(#side button,main .t button,#nvLogin button,.op .tm>button[data-tm]):is(:hover,.k-hov,:active,:focus-visible):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15){translate:round(nearest,var(--mgx,0px),var(--dpx53,.01px)) round(nearest,var(--mgy,0px),var(--dpx53,.01px))!important}
 html[data-ef~=press] :where(main,header.top,dialog) button:where(:not(.info-button,.ex-card,.rep-day,.layout-grip)):not(#side button,main .t button,#nvLogin button,.op .tm>button[data-tm]):active:not(:disabled):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15):not(#k16){transform:translateY(round(nearest,1px,var(--dpx53,.01px)))!important}}
 
 /* v53cz — "Números brilham lentamente": o brilho ligava/desligava de uma vez (a cor com currentColor não é interpolada
