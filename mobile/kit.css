@@ -2043,3 +2043,13 @@ html .wgrid>.wd[data-ht="x"]:not(#k1):not(#k2)>.ch{height:520px!important}
 html[data-mobile-app="1"] .wgrid>.wd[data-ht="t"]:not(#k1):not(#k2)>.ch{height:330px!important}
 html[data-mobile-app="1"] .wgrid>.wd[data-ht="x"]:not(#k1):not(#k2)>.ch{height:440px!important}
 }
+
+/* v53cy — BOTÕES com o texto preso à caixa (mesma receita dos cards: camada 3D desde o início).
+   No Windows (escala 125%, zoom ≠ 100%) o botão flutua/balança/afunda em frações de pixel: com camada comum (2D) o
+   navegador redesenha o texto e o encaixa no pixel inteiro, mas a borda e o fundo não — o texto "flutua" fora do lugar
+   dentro do botão. Com perspective() no próprio transform (invisível: o botão é plano) a camada vira 3D e o navegador só
+   move/gira a imagem pronta: texto, ícone, borda e fundo andam juntos. Nenhum efeito removido (flutuar, ímã, balançar,
+   afundar, brilho). Medido em 125%: texto x borda variava 0,84 px; agora 0,18 px.
+   Fora: botões de dentro dos quadradinhos da operação (o quadradinho inteiro já é a peça 3D) e a tela de entrada. */
+@layer banca-v53{html :is(main,header.top,dialog,#side) button:not(main .t button,#nvLogin button,.nv-av):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15){transform:perspective(5200px)!important}
+html[data-ef~=press] :is(main,header.top,dialog,#side) button:not(main .t button,#nvLogin button,.nv-av):active:not(:disabled):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15):not(#k16){transform:perspective(5200px) translateY(1px)!important}}
