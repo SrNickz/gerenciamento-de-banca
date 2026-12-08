@@ -1,0 +1,671 @@
+/* Controle de Banca — login e sincronização pela nuvem (Supabase). Substitui o sync-local.js da versão Wi-Fi.
+ * - Login com nome de usuário + senha. Quem confere a senha é o Supabase (no servidor dele), não este código.
+ * - Os dados ficam numa linha da tabela "bancas", que só o dono enxerga (RLS no banco).
+ * - Mesma lógica de antes: online sincroniza sozinho; mudou dos dois lados, pede para você escolher.
+ * - A aparência vai do PC/notebook para o celular (o celular não manda a dele).
+ * Gerado para pc\ e mobile\ por desenvolvimento_v53\nuvem\gerar_site.py — edite a cópia de lá. */
+(()=>{
+'use strict';
+const C=window.BANCA_NUVEM||{};
+const CFG_OK=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(C.url||'').replace(/\/$/,''))&&C.chave&&!/COLE-AQUI/.test(C.chave);
+const API=String(C.url||'').replace(/\/$/,'');
+const DOM=String(C.dominio||'banca.app').toLowerCase();
+const FIELDS=['games','ops','dep','wd','goals','periodGoals','diary','gl'];
+const SESS='banca-nuvem-sessao-v1';
+const META='banca-nuvem-sync-base-v1';
+const PREF='banca-nuvem-sync-auto-v1';
+const BACKUP='banca-nuvem-ultimo-backup-manual-v1';
+const clone=v=>JSON.parse(JSON.stringify(v));
+const getJSON=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))||def}catch(_){return def}};
+const MOBILE=!!document.documentElement.dataset.mobileApp;
+
+/* ---------- sessão (Supabase Auth, só fetch, sem biblioteca externa) ---------- */
+let sess=getJSON(SESS,null);
+const saveSess=()=>{try{sess?localStorage.setItem(SESS,JSON.stringify(sess)):localStorage.removeItem(SESS)}catch(_){}};
+const userOk=u=>/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u);
+const toEmail=u=>u+'@'+DOM;
+class AuthError extends Error{constructor(code,status){super(code);this.code=code;this.status=status}}
+async function authCall(path,body,bearer){
+ const h={apikey:C.chave,'Content-Type':'application/json'};if(bearer)h.Authorization='Bearer '+bearer;
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+ try{const res=await fetch(API+'/auth/v1/'+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),cache:'no-store',signal:ctl.signal});
+  let j={};try{j=await res.json()}catch(_){}
+  if(!res.ok)throw new AuthError(j.error_code||j.code||j.error||('http_'+res.status),res.status);
+  return j;
+ }finally{clearTimeout(t)}
+}
+const keep=(j,nome)=>{sess={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000,uid:j.user&&j.user.id,nome};saveSess()};
+let refreshing=null;
+async function accessToken(){
+ if(!sess||!sess.refresh)throw new AuthError('sem_sessao',401);
+ if(sess.access&&Date.now()<sess.exp-60000)return sess.access;
+ if(!refreshing)refreshing=(async()=>{
+  try{const j=await authCall('token?grant_type=refresh_token',{refresh_token:sess.refresh});keep(j,sess.nome);return sess.access}
+  catch(e){if(e instanceof AuthError&&e.status>=400&&e.status<500){sess=null;saveSess()}throw e}
+  finally{refreshing=null}
+ })();
+ return refreshing;
+}
+
+/* ---------- código de recuperação (site público, sem e-mail) ---------- */
+const REC=C.recuperacao!==undefined?!!C.recuperacao:!!C.cadastro;
+/* visitante (site público): usa sem conta, dados só neste aparelho, nada vai para a nuvem */
+const VISOK=C.visitante!==undefined?!!C.visitante:!!C.cadastro,VIS='banca-nuvem-visitante-v1';
+let visitante=VISOK&&!getJSON(SESS,null)&&localStorage.getItem(VIS)==='1';
+const novoCodigo=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(12));let s='';
+ for(let i=0;i<12;i++){s+=A[b[i]&31];if(i===3||i===7)s+='-'}return s};
+const normCod=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function rpc(fn,body,token){
+ const h={apikey:C.chave,'Content-Type':'application/json'};
+ if(token)h.Authorization='Bearer '+token;else if(/^eyJ/.test(String(C.chave)))h.Authorization='Bearer '+C.chave;
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+ try{const res=await fetch(API+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body||{}),cache:'no-store',signal:ctl.signal});
+  let j=null;try{j=await res.json()}catch(_){}
+  if(!res.ok)throw new AuthError((j&&(j.code||j.message))||('http_'+res.status),res.status);
+  return j;
+ }finally{clearTimeout(t)}
+}
+/* mostra o código uma vez, com copiar/baixar; só deixa seguir depois de marcar "guardei" */
+function mostraCodigo(cod,titulo){return new Promise(ok=>{
+ const d=document.createElement('div');d.id='nvCod';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="nv-cc"><div class="nv-ci" aria-hidden="true">🗝️</div><h2></h2>
+ <p>Guarde este código. Ele é o <b>único jeito</b> de criar uma senha nova se você esquecer a sua.</p>
+ <div class="nv-code" tabindex="0"></div>
+ <div class="nv-cb"><button type="button" data-c="copiar">📋 Copiar</button><button type="button" data-c="baixar">⬇ Baixar .txt</button></div>
+ <label class="nv-chk"><input type="checkbox"> Guardei meu código em um lugar seguro</label>
+ <button type="button" class="nv-go" data-c="ok" disabled>Continuar</button></div>`;
+ d.querySelector('h2').textContent=titulo||'Seu código de recuperação';d.querySelector('.nv-code').textContent=cod;
+ const go=d.querySelector('[data-c=ok]'),chk=d.querySelector('.nv-chk input');chk.addEventListener('change',()=>{go.disabled=!chk.checked});
+ d.addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;
+  if(c==='copiar'){navigator.clipboard?.writeText(cod).then(()=>{e.target.textContent='✓ Copiado'},()=>{});}
+  else if(c==='baixar'){const nome=(sess&&sess.nome)||'conta';const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([`Controle de Banca\nUsuário: ${nome}\nCódigo de recuperação: ${cod}\n\nUse em "Esqueci a senha" na tela de entrada. Cada código vale uma vez.\n`],{type:'text/plain'}));
+   a.download=`codigo-recuperacao-${nome}.txt`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+  else if(c==='ok'){d.remove();ok()}});
+ document.body.append(d);setTimeout(()=>d.querySelector('.nv-code').focus(),60);
+})}
+async function gravaCodigoNovo(titulo){
+ const cod=novoCodigo();
+ await rpc('definir_codigo_recuperacao',{p_codigo:normCod(cod)},await accessToken());
+ await mostraCodigo(cod,titulo);
+}
+
+/* ---------- banco: tabela "bancas" (uma linha por usuário) ---------- */
+let cache={rev:-1,data:null};
+async function rest(method,query,body){
+ const token=await accessToken();
+ const h={apikey:C.chave,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'return=representation'};
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+ try{const res=await fetch(API+'/rest/v1/bancas'+query,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:ctl.signal});
+  let j=null;try{j=await res.json()}catch(_){}
+  return {status:res.status,json:j};
+ }finally{clearTimeout(t)}
+}
+/* Mesmo formato de resposta do antigo servidor do PC: {status, revision, data}. */
+async function request(path,body){
+ try{
+  if(path==='state'&&body===undefined){
+   const r=await rest('GET','?select=revision');
+   if(r.status===401)return {status:401};
+   if(r.status!==200)throw new Error('nuvem '+r.status);
+   if(!r.json.length){cache={rev:0,data:null};return {status:200,revision:0,data:null}}
+   const rev=r.json[0].revision;
+   if(rev!==cache.rev||cache.data===null){ // só baixa tudo quando a revisão mudou
+    const f=await rest('GET','?select=revision,data');
+    if(f.status!==200||!f.json.length)throw new Error('nuvem '+f.status);
+    cache={rev:f.json[0].revision,data:f.json[0].data};
+   }
+   return {status:200,revision:cache.rev,data:clone(cache.data)};
+  }
+  if(path==='state'){ // atualizar só se ninguém mudou desde a revisão conhecida
+   const r=await rest('PATCH','?user_id=eq.'+encodeURIComponent(sess.uid)+'&revision=eq.'+Number(body.revision),{data:body.data});
+   if(r.status===401)return {status:401};
+   if(r.status===200&&r.json.length){cache={rev:r.json[0].revision,data:clone(body.data)};return {status:200,revision:cache.rev}}
+   if(r.status===200)return {status:409};
+   throw new Error('nuvem '+r.status);
+  }
+  if(path==='initialize'){
+   const r=await rest('POST','',{data:body.data});
+   if(r.status===401)return {status:401};
+   if(r.status===201&&r.json.length){cache={rev:r.json[0].revision,data:clone(body.data)};return {status:200,revision:cache.rev}}
+   if(r.status===409)return {status:409};
+   throw new Error('nuvem '+r.status);
+  }
+ }catch(e){if(e instanceof AuthError&&!sess)return {status:401};throw e}
+ return {status:400};
+}
+
+/* ---------- aparência compartilhada (igual à versão Wi-Fi v53by) ---------- */
+const LOOK_SET=['theme','c','fc','monthColors','fx','anim','tr','chart3d','chartAnim','heat','sideSkin','navBar','navButtons','navLabels','customBase','customScheme','customGeo','siteView','infoOn'];
+const LOOK_UI_SKIP=['zoom','maxw','align','cols','tiles','chartH'];
+const LOOKB='banca-nuvem-aparencia-base-v1',LOOKR='banca-nuvem-aparencia-remota-v1',LOOKA='banca-nuvem-aparencia-aplicada-v1';
+const sig=v=>{const t=JSON.stringify(v??null);let a=2166136261;for(let i=0;i<t.length;i++)a=Math.imul(a^t.charCodeAt(i),16777619);return (a>>>0).toString(36)+':'+t.length};
+const curLook=()=>{const set={};for(const k of LOOK_SET)if(S.set[k]!==undefined)set[k]=clone(S.set[k]);
+ const ui={};const u=S.set.ui&&typeof S.set.ui==='object'?S.set.ui:{};for(const k of Object.keys(u))if(!LOOK_UI_SKIP.includes(k))ui[k]=clone(u[k]);
+ return {v:1,set,ui,themes:clone(Array.isArray(S.themes)?S.themes:[])}};
+let remoteLook;try{const r=localStorage.getItem(LOOKR);remoteLook=r===null?undefined:JSON.parse(r)}catch(_){remoteLook=undefined}
+let lookBase=localStorage.getItem(LOOKB);
+const setRemoteLook=l=>{remoteLook=l&&typeof l==='object'?l:null;try{localStorage.setItem(LOOKR,JSON.stringify(remoteLook))}catch(_){}};
+const lookFor=()=>{
+ if(MOBILE)return remoteLook||undefined;
+ const cur=curLook(),s=sig(cur);
+ if(lookBase!==null&&s!==lookBase)return cur;
+ if(lookBase===null&&remoteLook===null)return cur;
+ return remoteLook||undefined;
+};
+function followLook(){
+ if(!MOBILE||!remoteLook||remoteLook.v!==1)return false;
+ const s=sig(remoteLook);if(localStorage.getItem(LOOKA)===s)return false;
+ const L=remoteLook;for(const k of Object.keys(L.set||{}))if(LOOK_SET.includes(k))S.set[k]=clone(L.set[k]);
+ const u=S.set.ui&&typeof S.set.ui==='object'?S.set.ui:{},kp={};for(const k of LOOK_UI_SKIP)if(k in u)kp[k]=u[k];
+ S.set.ui={...clone(L.ui||{}),...kp};
+ if(Array.isArray(L.themes))S.themes=clone(L.themes);
+ try{save();flushSave()}catch(_){}
+ try{localStorage.setItem(LOOKA,s)}catch(_){}
+ setTimeout(()=>location.reload(),250);return true;
+}
+
+/* ---------- dados ---------- */
+const extract=()=>{
+ const data={};for(const k of FIELDS)data[k]=clone(S[k]);
+ data.limits={w:clone(S.set.w),l:clone(S.set.l)};
+ if(S.plan&&typeof PLAN0==='function'&&JSON.stringify(S.plan)!==JSON.stringify(PLAN0()))data.plan=clone(S.plan);
+ const look=lookFor();if(look)data.look=clone(look);
+ if(perfil)data.perfil=clone(perfil);
+ return data;
+};
+const hasRecords=d=>Boolean(d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.periodGoals?.length||
+ (d.games||[]).some(g=>Number(g.init)!==0)||Object.keys(d.goals||{}).length||Object.values(d.gl||{}).some(Boolean));
+const hash=d=>{const s=JSON.stringify(d);let a=2166136261,b=0x9e3779b9;
+ for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b^s.charCodeAt(i),2246822519)}
+ return (a>>>0).toString(16)+':'+(b>>>0).toString(16)+':'+s.length;
+};
+const valid=d=>d&&typeof d==='object'&&Array.isArray(d.ops)&&Array.isArray(d.games)&&d.ops.length<=50000&&d.games.length<=1000&&FIELDS.every(k=>k in d);
+let base=getJSON(META,{hash:'',revision:-1,offlineDirty:false});
+if(typeof base.hash!=='string')base={hash:'',revision:-1,offlineDirty:false};
+let auto=getJSON(PREF,true)!==false;
+let connected=false,pending=false,busy=false,sending=false,silentImport=false,queued=false;
+let remoteHash='';
+let reconnectTimer=0,lastLabel='iniciando…';
+
+/* ---------- indicador e Personalizar → Sincronização ---------- */
+const indicator=document.createElement('button');indicator.id='lan-status';indicator.type='button';
+const MODE_KEY='banca-wifi-indicador-v1';
+const applyMode=m=>{m=['mini','full','off'].includes(m)?m:'mini';indicator.dataset.mode=m;const sel=document.getElementById('lan-indicator');if(sel&&sel.value!==m)sel.value=m;return m};
+applyMode(localStorage.getItem(MODE_KEY));
+document.body.append(indicator);
+document.getElementById('lan-indicator')?.addEventListener('change',e=>{const m=applyMode(e.target.value);try{localStorage.setItem(MODE_KEY,m)}catch(_){}});
+const controls={card:document.getElementById('lan-settings'),status:document.getElementById('lan-setting-status'),detail:document.getElementById('lan-setting-detail'),auto:document.getElementById('lan-auto'),push:document.getElementById('lan-push'),pull:document.getElementById('lan-pull'),refresh:document.getElementById('lan-refresh'),pair:document.getElementById('lan-pair'),export:document.getElementById('lan-export')};
+const saveMeta=()=>{try{localStorage.setItem(META,JSON.stringify(base))}catch(_){}};
+const setStatus=(label,type='muted',detail='')=>{
+ lastLabel=label;const txt='Nuvem: '+label;if(indicator.textContent!==txt){indicator.textContent=txt;indicator.title=txt;indicator.setAttribute('aria-label',txt)}indicator.dataset.ok=type==='ok'?'1':'0';indicator.dataset.bad=type==='bad'?'1':'0';
+ if(controls.status){controls.status.textContent=label+(sess&&sess.nome?' · '+sess.nome:'');controls.status.dataset.state=type}
+ if(controls.detail)controls.detail.textContent=detail||(pending?'Alterações pendentes: escolha qual versão manter.':'Seus registros ficam salvos na nuvem e neste aparelho.');
+ if(controls.auto)controls.auto.checked=auto;
+ if(controls.push)controls.push.disabled=busy||!connected;
+ if(controls.pull)controls.pull.disabled=busy||!connected;
+ if(controls.refresh)controls.refresh.disabled=busy;
+ if(controls.pair)controls.pair.disabled=!sess;
+ if(typeof pintaPerfil==='function'&&document.getElementById('nvPerfil'))try{pintaPerfil()}catch(_){}
+};
+indicator.addEventListener('click',()=>{
+ if(!sess){showLogin();return}
+ document.querySelector('#tabs [data-t="cfg"]')?.click();
+ controls.card?.scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+const BASED='banca-nuvem-sync-base-dados-v1';
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const withIds=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&x.id!=null);
+function mergeArr(b,l,r){ // por id: o que mudou só de um lado vence; mudou dos dois, vence a nuvem; apagado de um lado sem mudança do outro, sai
+ const B=new Map(b.map(x=>[x.id,x])),L=new Map(l.map(x=>[x.id,x])),R=new Map(r.map(x=>[x.id,x]));
+ const out=[],seen=new Set(),put=x=>{if(!seen.has(x.id)){seen.add(x.id);out.push(x)}};
+ for(const x of r){const lx=L.get(x.id),bx=B.get(x.id);
+  if(lx){put(bx&&same(lx,bx)?x:(bx&&same(x,bx)?lx:x))}
+  else if(!(bx&&same(x,bx)))put(x);}
+ for(const x of l){if(R.has(x.id))continue;const bx=B.get(x.id);if(!(bx&&same(x,bx)))put(x)}
+ return out;
+}
+function merge3(b,l,r){
+ b=b||{};const out={};
+ for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
+  const bv=b[k],lv=l[k],rv=r[k];
+  if(withIds(lv)&&withIds(rv)&&(bv===undefined||withIds(bv)))out[k]=mergeArr(bv||[],lv,rv);
+  else if(lv&&rv&&typeof lv==='object'&&typeof rv==='object'&&!Array.isArray(lv)&&!Array.isArray(rv)&&k!=='look'&&k!=='perfil'&&k!=='limits'){
+   const o={},bo=bv&&typeof bv==='object'?bv:{};for(const kk of new Set([...Object.keys(lv),...Object.keys(rv)])){
+    const a=lv[kk],c=rv[kk],z=bo[kk];o[kk]=same(a,z)?c:(same(c,z)?a:c);if(o[kk]===undefined)delete o[kk]}
+   out[k]=o;
+  }else out[k]=same(lv,bv)?rv:(same(rv,bv)?lv:rv);
+  if(out[k]===undefined)delete out[k];
+ }
+ return out;
+}
+function applyLocal(d){
+ silentImport=true;
+ try{for(const k of FIELDS)if(d[k]!==undefined)S[k]=clone(d[k]);
+  if(d.limits){if(d.limits.w)S.set.w=clone(d.limits.w);if(d.limits.l)S.set.l=clone(d.limits.l)}
+  if(d.plan&&typeof d.plan==='object'&&!Array.isArray(d.plan))S.plan=clone(d.plan);
+  if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
+  if(d.look)setRemoteLook(d.look);setPerfil(d.perfil);
+  all();save();flushSave();
+ }finally{silentImport=false}
+}
+function markSynced(d,rev){
+ base={hash:hash(d),revision:rev,offlineDirty:false};saveMeta();try{localStorage.setItem(BASED,JSON.stringify(d))}catch(_){}
+ if(d.look)setRemoteLook(d.look);if(!MOBILE){lookBase=sig(curLook());try{localStorage.setItem(LOOKB,lookBase)}catch(_){}}
+ pending=false;connected=true;remoteHash=base.hash;
+ setStatus(auto?'sincronizado':'conectado (manual)','ok',`Revisão na nuvem: ${rev}. Dados deste aparelho salvos.`);
+}
+function ensureBackup(reason,state){
+ try{localStorage.setItem(BACKUP,JSON.stringify({reason,created:new Date().toISOString(),state:clone(state)}));return true}
+ catch(_){setStatus('sem espaço para backup','bad','Libere espaço ou exporte os dados antes de sincronizar.');return false}
+}
+function importState(data,rev){
+ if(!valid(data))return false;
+ silentImport=true;
+ try{
+  for(const k of FIELDS)S[k]=clone(data[k]);
+  if(data.limits){if(data.limits.w)S.set.w=clone(data.limits.w);if(data.limits.l)S.set.l=clone(data.limits.l)}
+  if(data.plan&&typeof data.plan==='object'&&!Array.isArray(data.plan))S.plan=clone(data.plan);
+  if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
+  setRemoteLook(data.look);setPerfil(data.perfil);
+  all();save();flushSave();markSynced(extract(),rev);return true;
+ }finally{silentImport=false}
+}
+const offline=()=>{
+ connected=false;
+ if(base.hash&&hash(extract())!==base.hash){base.offlineDirty=true;saveMeta();pending=true}
+ setStatus(pending||base.offlineDirty?'offline · alterações guardadas aqui':'offline · usando os dados deste aparelho','bad',
+   'Pode continuar usando normalmente. Quando a internet voltar, envia sozinho (ou pede para você escolher se a nuvem também mudou).');
+};
+const review=reason=>{pending=true;setStatus('escolha qual versão manter','bad',reason||'Use Enviar ou Receber logo abaixo. Nada é substituído sem você escolher.')};
+const lostSession=()=>{connected=false;setStatus('entre de novo','bad','A sessão expirou. Entre com seu usuário e senha.');showLogin()};
+
+async function reconcile(){
+ if(busy||!sess)return;
+ busy=true;if(!lastLabel.startsWith('offline'))setStatus(connected?lastLabel:'conectando…',connected?'ok':'muted');
+ try{
+  const result=await request('state');
+  if(result.status===401){lostSession();return}
+  if(result.status!==200)throw new Error('nuvem inacessível');
+  connected=true;remoteHash=result.data?hash(result.data):'';
+  setRemoteLook(result.data?.look);if(followLook())return;
+  const local=extract(),localHash=hash(local);
+  if(result.data===null){
+   if(!auto){review('A nuvem está vazia. Use “Enviar este aparelho para a nuvem” para começar.');return}
+   if(base.hash&&localHash!==base.hash){review('A nuvem está vazia, mas há alterações aqui. Confirme o envio.');return}
+   const post=await request('initialize',{data:local});
+   if(post.status===200){markSynced(local,post.revision);return}
+   review('A nuvem foi atualizada durante a conexão. Clique em Verificar agora.');return;
+  }
+  if(!valid(result.data)){review('Os dados da nuvem vieram inválidos; os deste aparelho foram preservados.');return}
+  if(localHash===remoteHash){markSynced(local,result.revision);return}
+  if(!auto){review('Sincronização automática desligada neste aparelho.');return}
+  /* automático: junta as mudanças dos dois lados registro por registro (nada é perdido sem necessidade) */
+  const localChanged=!base.hash||localHash!==base.hash,serverChanged=!base.hash||remoteHash!==base.hash;
+  if(!localChanged||(!base.hash&&!hasRecords(local))){ // só a nuvem mudou (ou aparelho novo): recebe
+   if(base.hash&&!ensureBackup('atualização-automática-da-nuvem',S))return;
+   importState(result.data,result.revision);return;
+  }
+  let next=local;
+  if(serverChanged){
+   const bd=getJSON(BASED,null),b=base.hash&&bd&&hash(bd)===base.hash?bd:null;
+   next=merge3(b,local,result.data);
+   if(hash(next)===remoteHash){if(!ensureBackup('antes-de-juntar',S))return;importState(result.data,result.revision);return}
+   if(!ensureBackup('antes-de-juntar',S))return;
+   applyLocal(next);next=extract();
+  }
+  sending=true;
+  const response=await request('state',{revision:result.revision,data:next});
+  if(response.status===200){markSynced(next,response.revision);return}
+  if(response.status===401){lostSession();return}
+  if(response.status===409){queued=true;return} // outro aparelho gravou no meio: tenta de novo em seguida
+  offline();
+ }catch(e){if(!sess)lostSession();else offline()}
+ finally{sending=false;busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'');if(queued){queued=false;setTimeout(reconcile,180)}}
+}
+function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(busy){queued=true;return}reconcile()},1200)}
+window.addEventListener('banca:save',()=>{
+ if(silentImport||sending||!sess)return;
+ if(base.hash&&hash(extract())===base.hash)return;
+ if(!base.hash){if(connected&&auto&&!pending)schedule();return} // ainda sem 1ª sincronização: a conexão decide
+ if(!connected){if(busy){queued=true;return}base.offlineDirty=true;saveMeta();pending=true;offline();return}
+ if(auto)schedule();else review('Alterações aguardando você escolher.');
+});
+async function perform(direction){
+ if(busy||!sess)return;
+ busy=true;setStatus('verificando a nuvem…','muted');
+ try{
+  const response=await request('state');
+  if(response.status===401){lostSession();return}
+  if(response.status!==200)throw new Error('nuvem indisponível');
+  const local=extract(),localHash=hash(local),server=response.data;
+  if(direction==='push'){
+   const target=server&&valid(server)?server:null;
+   if(target&&hash(target)===localHash){markSynced(local,response.revision);return}
+   if(!window.confirm('ENVIAR ESTE APARELHO → NUVEM: os dados da nuvem serão SUBSTITUÍDOS pelos deste aparelho. Continuar?'))return;
+   if(target&&!ensureBackup('dados-da-nuvem-antes-de-substituir',target))return;
+   const result=await request(target?'state':'initialize',target?{revision:response.revision,data:local}:{data:local});
+   if(result.status===200){markSynced(local,result.revision);return}
+   review('A nuvem mudou antes de concluir o envio. Nenhum registro foi apagado.');return;
+  }
+  if(!server||!valid(server)){review('A nuvem ainda não tem dados para receber.');return}
+  if(hash(server)===localHash){markSynced(local,response.revision);return}
+  if(!window.confirm('RECEBER NUVEM → ESTE APARELHO: os registros deste aparelho serão SUBSTITUÍDOS pelos da nuvem. Continuar?'))return;
+  if(!ensureBackup('dados-locais-antes-de-receber',S))return;
+  importState(server,response.revision);
+ }catch(_){if(!sess)lostSession();else offline()}
+ finally{busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'')}
+}
+function exportBackup(){
+ const data={exported:new Date().toISOString(),data:extract(),state:clone(S),base};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='controle-banca-copia-local-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+async function logout(){
+ if(!sess)return;
+ const unsynced=!connected||pending||(base.hash&&hash(extract())!==base.hash);
+ if(!window.confirm((unsynced?'ATENÇÃO: há alterações que ainda não foram para a nuvem e serão perdidas.\n\n':'')+'Sair da conta? Os dados deste aparelho serão apagados daqui (continuam na nuvem).'))return;
+ try{flushSave()}catch(_){}
+ try{await authCall('logout',{},sess.access)}catch(_){}
+ try{localStorage.clear()}catch(_){}
+ location.reload();
+}
+controls.auto?.addEventListener('change',e=>{auto=!!e.target.checked;localStorage.setItem(PREF,JSON.stringify(auto));
+ if(auto&&!pending&&connected)schedule();else setStatus(auto?'automático ligado':'automático pausado',connected?'ok':'bad');
+});
+controls.refresh?.addEventListener('click',()=>reconcile());
+controls.push?.addEventListener('click',()=>perform('push'));
+controls.pull?.addEventListener('click',()=>perform('pull'));
+controls.export?.addEventListener('click',exportBackup);
+controls.pair?.addEventListener('click',logout);
+/* ---------- perfil: bolinha com foto no topo + menu (foto, trocar senha, sair) ---------- */
+const PERFIL='banca-nuvem-perfil-v1';
+let perfil=getJSON(PERFIL,null);
+const setPerfil=p=>{perfil=p&&typeof p==='object'&&typeof p.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.foto)&&p.foto.length<200000?{foto:p.foto}:null;
+ try{perfil?localStorage.setItem(PERFIL,JSON.stringify(perfil)):localStorage.removeItem(PERFIL)}catch(_){};pintaPerfil()};
+const pf=document.createElement('div');pf.id='nvPerfil';
+pf.innerHTML=`<button type="button" class="nv-av" aria-haspopup="true" aria-expanded="false" aria-label="Meu perfil"><i></i></button>
+<div class="nv-menu" role="menu" hidden>
+ <div class="nv-head"><button type="button" class="nv-av nv-big" data-a="foto" title="Trocar foto"><i></i><em aria-hidden="true">📷</em></button>
+  <div><strong class="nv-nome"></strong><small class="nv-st"></small></div></div>
+ <button type="button" role="menuitem" data-conta="1" data-a="foto"><span>📷</span>Trocar foto</button>
+ <button type="button" role="menuitem" data-a="semfoto" class="nv-semfoto"><span>🧹</span>Tirar foto</button>
+ <button type="button" role="menuitem" data-conta="1" data-a="senha"><span>🔑</span>Trocar senha</button>
+ <form class="nv-senha" hidden>
+  <input type="password" class="nv-s0" autocomplete="current-password" placeholder="Senha atual" required>
+  <input type="password" class="nv-s1" autocomplete="new-password" placeholder="Nova senha (8+)" required>
+  <input type="password" class="nv-s2" autocomplete="new-password" placeholder="Repita a nova senha" required>
+  <button type="submit" class="nv-ok">Salvar nova senha</button><p class="nv-msg" role="status"></p>
+ </form>
+ <button type="button" role="menuitem" data-a="v-criar" data-visi="1"><span>✨</span>Criar conta (seus registros vão junto)</button>
+ <button type="button" role="menuitem" data-a="v-entrar" data-visi="1"><span>🔑</span>Entrar na minha conta</button>
+ <button type="button" role="menuitem" data-a="v-sair" data-visi="1" class="nv-out"><span>⏻</span>Sair do modo visitante</button>
+ <button type="button" role="menuitem" data-a="codigo" class="nv-rec"><span>🗝️</span>Novo código de recuperação</button>
+ <button type="button" role="menuitem" data-conta="1" data-a="sair" class="nv-out"><span>⏻</span>Sair da conta</button>
+ <button type="button" role="menuitem" data-a="excluir" class="nv-out nv-del"><span>🗑</span>Excluir minha conta</button>
+ <form class="nv-senha nv-delf" hidden>
+  <p class="nv-aviso">Isso apaga a conta e <b>todos</b> os registros dela, para sempre. Digite sua senha para confirmar.</p>
+  <input type="password" class="nv-d0" autocomplete="current-password" placeholder="Sua senha" required>
+  <button type="submit" class="nv-ok nv-okdel">Excluir para sempre</button><p class="nv-msg nv-dmsg" role="status"></p>
+ </form>
+</div><input type="file" accept="image/*" hidden>`;
+const $menu=pf.querySelector('.nv-menu'),$av=pf.querySelector('.nv-av'),$file=pf.querySelector('input[type=file]'),$sf=pf.querySelector('.nv-senha'),$msg=pf.querySelector('.nv-msg');
+function pintaPerfil(){
+ const ini=visitante&&!sess?'👀':(sess&&sess.nome?sess.nome[0]:'?').toUpperCase();
+ pf.querySelectorAll('.nv-av i').forEach(i=>{i.textContent=perfil?'':ini;i.style.backgroundImage=perfil?`url("${perfil.foto}")`:''});
+ const vis=visitante&&!sess;
+ pf.querySelector('.nv-nome').textContent=vis?'Visitante':sess&&sess.nome?sess.nome:'';
+ pf.querySelector('.nv-semfoto').hidden=!perfil||vis;pf.hidden=!sess&&!vis;
+ pf.querySelector('.nv-rec').hidden=!REC||vis;pf.querySelector('.nv-del').hidden=!REC||vis;
+ pf.querySelectorAll('[data-conta]').forEach(b=>{b.hidden=vis});pf.querySelectorAll('[data-visi]').forEach(b=>{b.hidden=!vis});
+ pf.querySelector('.nv-big em').hidden=vis;
+ pf.dataset.st=indicator.dataset.ok==='1'?'ok':indicator.dataset.bad==='1'?'bad':'';
+ pf.querySelector('.nv-st').textContent=lastLabel;
+}
+const abre=v=>{$menu.hidden=!v;$av.setAttribute('aria-expanded',v?'true':'false');if(v){pintaPerfil()}else{$sf.hidden=true;$msg.textContent='';$df.hidden=true}};
+$av.addEventListener('click',e=>{e.stopPropagation();abre($menu.hidden)});
+document.addEventListener('click',e=>{if(!$menu.hidden&&!pf.contains(e.target))abre(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$menu.hidden)abre(false)});
+const doSync=()=>{try{save();flushSave()}catch(_){}};
+$menu.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+ if(visitante&&!sess){abre(false);
+  if(a==='v-criar'){modo('criar');showLogin()}
+  else if(a==='v-entrar'){modo('entrar');showLogin()}
+  else if(a==='v-sair'){if(window.confirm('Sair do modo visitante? Os registros feitos aqui como visitante serão apagados deste aparelho.')){try{localStorage.clear()}catch(_){}location.reload()}}
+  return}
+ if(a==='foto')$file.click();
+ else if(a==='semfoto'){setPerfil(null);doSync()}
+ else if(a==='senha'){$sf.hidden=!$sf.hidden;$msg.textContent='';if(!$sf.hidden)$sf.querySelector('.nv-s0').focus()}
+ else if(a==='sair'){abre(false);logout()}
+ else if(a==='codigo'){abre(false);gravaCodigoNovo('Seu novo código de recuperação').catch(err=>{try{toast('Não deu para criar o código agora. Confira a internet e tente de novo.')}catch(_){}})}
+ else if(a==='excluir'){$df.hidden=!$df.hidden;$df.querySelector('.nv-dmsg').textContent='';if(!$df.hidden)$df.querySelector('.nv-d0').focus()}
+});
+const $df=pf.querySelector('.nv-delf');
+$df.addEventListener('submit',async e=>{e.preventDefault();
+ const s=$df.querySelector('.nv-d0').value,m=$df.querySelector('.nv-dmsg'),b=$df.querySelector('.nv-okdel');
+ if(!s){m.textContent='Digite sua senha.';return}
+ b.disabled=true;m.textContent='Excluindo…';
+ try{
+  const j=await authCall('token?grant_type=password',{email:toEmail(sess.nome),password:s}); // confere a senha
+  await rpc('excluir_minha_conta',{},j.access_token);
+  sess=null;saveSess();try{localStorage.clear()}catch(_){}
+  location.reload();
+ }catch(err){m.textContent=err instanceof AuthError&&(err.code==='invalid_credentials'||err.code==='invalid_grant')?'Senha incorreta.':'Não deu para excluir agora. Tente de novo.'}
+ finally{b.disabled=false}
+});
+$file.addEventListener('change',()=>{const f=$file.files[0];$file.value='';if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const n=192,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),m=Math.min(img.width,img.height);
+  x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(url);
+  setPerfil({foto:c.toDataURL('image/jpeg',.85)});doSync()};
+ img.onerror=()=>{URL.revokeObjectURL(url);try{toast('Não consegui abrir essa imagem.')}catch(_){}};img.src=url});
+$sf.addEventListener('submit',async e=>{e.preventDefault();
+ const s0=$sf.querySelector('.nv-s0').value,s1=$sf.querySelector('.nv-s1').value,s2=$sf.querySelector('.nv-s2').value,ok=$sf.querySelector('.nv-ok');
+ $msg.dataset.ok='0';
+ if(s1.length<8){$msg.textContent='A nova senha precisa de 8+ caracteres.';return}
+ if(s1!==s2){$msg.textContent='As novas senhas não são iguais.';return}
+ ok.disabled=true;$msg.textContent='Salvando…';
+ try{
+  await authCall('token?grant_type=password',{email:toEmail(sess.nome),password:s0}); // confere a senha atual
+  const t=await accessToken();
+  const res=await fetch(API+'/auth/v1/user',{method:'PUT',headers:{apikey:C.chave,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({password:s1}),cache:'no-store'});
+  let j={};try{j=await res.json()}catch(_){}
+  if(!res.ok)throw new AuthError(j.error_code||j.code||('http_'+res.status),res.status);
+  $sf.reset();$msg.dataset.ok='1';$msg.textContent='✓ Senha trocada!';
+ }catch(err){$msg.textContent=err instanceof AuthError?(err.code==='invalid_credentials'||err.code==='invalid_grant'?'Senha atual incorreta.':err.code==='same_password'?'A nova senha é igual à atual.':(MSG[err.code]||'Não deu ('+err.code+').')):'Sem conexão com a nuvem.'}
+ finally{ok.disabled=false}
+});
+{const spot=MOBILE&&document.getElementById('mobileSettings');if(spot)spot.before(pf);else (document.querySelector('.content > .top')||document.querySelector('.top')||document.body).append(pf)}
+const syncSair=pintaPerfil;
+
+/* ---------- tela de login ---------- */
+const css=document.createElement('style');
+css.textContent=`
+html[data-auth=out] body>*:not(#nvLogin){visibility:hidden!important}
+#lan-status:not(#k1){display:none!important}
+#nvLogin{position:fixed;inset:0;z-index:2147483000;display:none;place-items:center;padding:20px;font-family:Inter,Poppins,system-ui,sans-serif;color:#eef2f8;
+ background:radial-gradient(1200px 700px at 15% 10%,#1d3b6b 0,transparent 60%),radial-gradient(900px 600px at 90% 90%,#4b1d5e 0,transparent 55%),#0b1018}
+html[data-auth=out] #nvLogin{display:grid}
+#nvLogin .nv-card{width:min(380px,100%);padding:30px 26px 24px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+ box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:nvIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes nvIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+#nvLogin .nv-logo{display:block;width:84px;height:84px;margin:0 auto 14px;border-radius:20px;object-fit:cover;
+ filter:drop-shadow(0 12px 26px rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(255,210,94,.25));animation:nvLogo .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nvLogo{from{opacity:0;transform:scale(.85) rotate(-6deg)}to{opacity:1;transform:none}}
+#nvLogin h1{margin:0;text-align:center;font-size:22px;font-weight:700;letter-spacing:.2px}
+#nvLogin .nv-sub{margin:4px 0 20px;text-align:center;font-size:13px;opacity:.65}
+#nvLogin label{display:block;margin:0 0 12px}
+#nvLogin .nv-f{position:relative}
+#nvLogin .nv-f>i{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;opacity:.7;pointer-events:none}
+#nvLogin input{width:100%;box-sizing:border-box;height:50px;padding:0 46px 0 42px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:inherit;font:inherit;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+#nvLogin input:focus{border-color:#7aa7ff;box-shadow:0 0 0 4px rgba(122,167,255,.18)}
+#nvLogin .nv-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:12px;background:transparent;color:inherit;font-size:17px;cursor:pointer;opacity:.75}
+#nvLogin .nv-go{width:100%;height:52px;margin-top:6px;border:0;border-radius:18px;font:inherit;font-size:16px;font-weight:700;color:#141414;cursor:pointer;
+ background:linear-gradient(135deg,#ffd76a,#ff9a5a);box-shadow:0 10px 26px rgba(255,154,90,.35);transition:transform .15s,filter .2s}
+#nvLogin .nv-go:hover{filter:brightness(1.06)}#nvLogin .nv-go:active{transform:translateY(1px)}#nvLogin .nv-go[disabled]{opacity:.6;cursor:wait}
+#nvLogin .nv-err{min-height:20px;margin:10px 0 0;text-align:center;font-size:13px;color:#ff8a8a}
+#nvLogin .nv-swap{display:block;margin:12px auto 0;border:0;background:none;color:#9fc0ff;font:inherit;font-size:13px;cursor:pointer}
+#nvLogin .nv-only-new{display:none}#nvLogin[data-new="1"] .nv-only-new{display:block}
+#nvPerfil{position:relative;display:inline-flex;align-items:center;margin-left:auto;flex:none}
+#nvPerfil[hidden]{display:none!important}
+#nvPerfil .nv-menu button:not(#k1):not(#k2){animation:none!important;transform:none!important;translate:none!important}
+#nvPerfil .nv-av:not(#k1):not(#k2){width:38px!important;height:38px!important;min-width:38px!important;max-width:none!important;min-height:0!important;max-height:none!important;flex:none!important;aspect-ratio:1;line-height:1!important;font-size:0}
+#nvPerfil .nv-av.nv-big:not(#k1):not(#k2):not(#k3){width:58px!important;height:58px!important;min-width:58px!important}
+#nvPerfil .nv-menu>button:not(#k1):not(#k2):not(#k3){justify-content:flex-start!important;height:auto!important}
+#nvPerfil .nv-menu *{box-sizing:border-box}
+#nvPerfil .nv-senha input:not(#k1){width:100%!important;max-width:100%!important;margin:0!important}
+#nvPerfil .nv-senha .nv-ok:not(#k1):not(#k2):not(#k3){width:100%!important;justify-content:center!important;box-shadow:none!important}
+#nvPerfil .nv-av:not(#k1):not(#k2){position:relative;width:38px;height:38px;min-height:0;padding:2px!important;border-radius:50%!important;border:0!important;cursor:pointer;
+ background:rgba(255,255,255,.16)!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important}
+/* foto do perfil: sem anel colorido; no hover só cresce um pouco, liso (ida rápida, volta suave) */
+@layer banca-v53{html #nvPerfil .nv-av:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12),html #nvPerfil .nv-av:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):is(:hover,:active,:focus-visible,.k-hov,[aria-expanded=true]){background:rgba(255,255,255,.14)!important;border:0!important;outline:none!important;filter:none!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important}html #nvPerfil>.nv-av:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12){scale:1;transition:scale .6s cubic-bezier(.33,1,.68,1),box-shadow .4s ease!important}html #nvPerfil>.nv-av:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):is(:hover,[aria-expanded=true]){scale:1.1!important;transition:scale .22s cubic-bezier(.2,.8,.3,1),box-shadow .25s ease!important}html #nvPerfil>.nv-av:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):active{scale:1.04!important}}
+#nvPerfil .nv-av i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-style:normal;font-weight:700;font-size:15px;color:#fff;
+ background:#1b2433 center/cover no-repeat;border:2px solid #0e141d;box-sizing:border-box}
+#nvPerfil>.nv-av::after{content:"";position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:#8a94a6;border:2px solid #0e141d}
+#nvPerfil[data-st=ok]>.nv-av::after{background:#3ddc84}#nvPerfil[data-st=bad]>.nv-av::after{background:#ffb347}
+#nvPerfil .nv-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:100000;width:250px;padding:12px;border-radius:22px;color:#eef2f8;
+ background:rgba(20,26,38,.92);border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 60px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ animation:nvMenu .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right;font-family:Inter,Poppins,system-ui,sans-serif}
+@keyframes nvMenu{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+#nvPerfil .nv-menu[hidden]{display:none}
+#nvPerfil .nv-head{display:flex;align-items:center;gap:12px;padding:4px 4px 12px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+#nvPerfil .nv-av.nv-big:not(#k1):not(#k2){width:58px;height:58px;flex:none}
+#nvPerfil .nv-big i{font-size:22px}
+#nvPerfil .nv-big em{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-style:normal;background:#2a3446;border:2px solid #141a26}
+#nvPerfil .nv-head strong{display:block;font-size:16px}
+#nvPerfil .nv-head small{display:block;font-size:12px;opacity:.65;margin-top:2px}
+#nvPerfil .nv-menu>button:not(#k1):not(#k2){display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px!important;margin:2px 0;border:0!important;border-radius:14px!important;
+ background:transparent!important;color:inherit!important;font:inherit;font-size:14px!important;text-align:left;cursor:pointer;box-shadow:none!important}
+#nvPerfil .nv-menu>button:not(#k1):not(#k2):hover{background:rgba(255,255,255,.08)!important}
+#nvPerfil .nv-menu>button[hidden]{display:none!important}
+#nvPerfil .nv-menu>button span{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:rgba(255,255,255,.07);font-size:14px}
+#nvPerfil .nv-menu>button.nv-out:not(#k1):not(#k2){color:#ff9a9a!important}
+#nvPerfil .nv-senha{display:grid;gap:7px;padding:6px 4px 8px}#nvPerfil .nv-senha[hidden]{display:none}
+#nvPerfil .nv-senha input{height:38px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.3);color:inherit;font:inherit;font-size:14px;outline:none}
+#nvPerfil .nv-senha input:focus{border-color:#7aa7ff}
+#nvPerfil .nv-senha .nv-ok:not(#k1):not(#k2){height:38px;border:0!important;border-radius:12px!important;font-weight:700;color:#141414!important;background:linear-gradient(135deg,#ffd76a,#ff9a5a)!important;cursor:pointer}
+#nvPerfil .nv-msg{margin:0;font-size:12.5px;min-height:16px;color:#ff9a9a}#nvPerfil .nv-msg[data-ok="1"]{color:#7be3a4}
+html[data-mobile-app="1"] #nvPerfil{margin:0 0 0 auto}
+html[data-mobile-app="1"] #nvPerfil .nv-av:not(#k1):not(#k2):not(#k3):not(.nv-big){width:40px!important;height:40px!important;min-width:40px!important}
+html[data-mobile-app="1"] .mobile-masthead:has(#nvPerfil .nv-menu:not([hidden])){z-index:100000}
+#nvLogin .nv-only-rec,#nvLogin .nv-rec-txt{display:none}#nvLogin[data-rec="1"] .nv-only-rec,#nvLogin[data-rec="1"] .nv-only-new{display:block}
+#nvLogin[data-rec="1"] .nv-rec-txt{display:block;margin:-8px 0 16px;text-align:center;font-size:12.5px;opacity:.7}
+#nvLogin .nv-vis{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.16);border-radius:16px;
+ background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:background .25s,border-color .25s,transform .25s}
+#nvLogin .nv-vis:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);transform:translateY(-1px)}#nvLogin .nv-vis[hidden]{display:none}
+#nvLogin .nv-vis small{font-weight:400;opacity:.6;font-size:12px}
+#nvLogin .nv-forgot{display:block;margin:4px auto 0;border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12.5px;cursor:pointer}
+#nvLogin .nv-forgot:hover{opacity:.9}#nvLogin .nv-forgot[hidden]{display:none}
+#nvLogin #nvCode{text-transform:uppercase;letter-spacing:2px}
+#nvPerfil .nv-aviso{margin:0 0 2px;font-size:12.5px;line-height:1.4;opacity:.85}
+#nvPerfil .nv-okdel:not(#k1):not(#k2):not(#k3){background:linear-gradient(135deg,#ff7a7a,#e0445a)!important;color:#fff!important}
+#nvCod{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:20px;background:rgba(5,8,14,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ font-family:Inter,Poppins,system-ui,sans-serif;color:#eef2f8;animation:nvFade .3s ease both}
+@keyframes nvFade{from{opacity:0}to{opacity:1}}
+#nvCod .nv-cc{width:min(400px,100%);padding:28px 24px 22px;border-radius:28px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04)),#111824;
+ border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:nvIn .45s cubic-bezier(.2,.8,.2,1)}
+#nvCod .nv-ci{font-size:40px;line-height:1;margin-bottom:8px}
+#nvCod h2{margin:0 0 8px;font-size:20px}#nvCod p{margin:0 0 16px;font-size:13.5px;line-height:1.45;opacity:.8}
+#nvCod .nv-code{padding:16px 10px;border-radius:18px;background:rgba(0,0,0,.35);border:1px dashed rgba(255,210,94,.5);font:700 24px/1.2 ui-monospace,Consolas,monospace;letter-spacing:3px;color:#ffd76a;user-select:all;outline:none}
+#nvCod .nv-cb{display:flex;gap:8px;margin:12px 0 14px}
+#nvCod .nv-cb button{flex:1;height:42px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;cursor:pointer;transition:background .2s}
+#nvCod .nv-cb button:hover{background:rgba(255,255,255,.12)}
+#nvCod .nv-chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;margin-bottom:12px;cursor:pointer}
+#nvCod .nv-go{width:100%;height:50px;border:0;border-radius:18px;font:inherit;font-size:16px;font-weight:700;color:#141414;cursor:pointer;background:linear-gradient(135deg,#ffd76a,#ff9a5a)}
+#nvCod .nv-go[disabled]{opacity:.45;cursor:not-allowed}
+#nvLogin .nv-cfg{margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(255,180,80,.12);font-size:12.5px;line-height:1.4}`;
+document.head.append(css);
+const L=document.createElement('div');L.id='nvLogin';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');L.setAttribute('aria-label','Entrar');
+L.innerHTML=`<form class="nv-card" novalidate autocomplete="on">
+<img class="nv-logo" src="icon-192.png" alt="" aria-hidden="true"><h1></h1><p class="nv-sub">Entre para ver a sua banca</p><p class="nv-rec-txt">Use o código de recuperação que você guardou ao criar a conta.</p>
+<label><span class="nv-f"><i>👤</i><input name="username" id="nvUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Usuário" required></span></label>
+<label><span class="nv-f"><i>🔒</i><input name="password" id="nvPass" type="password" autocomplete="current-password" placeholder="Senha" required><button type="button" class="nv-eye" aria-label="Mostrar senha">👁</button></span></label>
+<label class="nv-only-rec"><span class="nv-f"><i>🗝️</i><input id="nvCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código de recuperação"></span></label>
+<label class="nv-only-new"><span class="nv-f"><i>🔒</i><input id="nvPass2" type="password" autocomplete="new-password" placeholder="Repita a senha"></span></label>
+<button class="nv-go" type="submit">Entrar</button>
+<p class="nv-err" role="alert" aria-live="assertive"></p>
+<button type="button" class="nv-vis" hidden>👀 Entrar como visitante <small>· sem conta</small></button>
+<button type="button" class="nv-swap" hidden>Criar conta</button>
+<button type="button" class="nv-forgot" hidden>Esqueci a senha</button>
+</form>`;
+L.querySelector('h1').textContent=C.nome||'Controle de Banca';
+document.body.append(L);
+const $u=L.querySelector('#nvUser'),$p=L.querySelector('#nvPass'),$p2=L.querySelector('#nvPass2'),$go=L.querySelector('.nv-go'),$err=L.querySelector('.nv-err'),$swap=L.querySelector('.nv-swap');
+if(!CFG_OK){const n=document.createElement('div');n.className='nv-cfg';n.textContent='⚙ Falta configurar a nuvem: preencha url e chave no config da nuvem e gere o site de novo.';L.querySelector('form').append(n)}
+let isNew=false,isRec=false;
+const $vis=L.querySelector('.nv-vis');
+function entraVisitante(){visitante=true;try{localStorage.setItem(VIS,'1')}catch(_){}
+ delete document.documentElement.dataset.auth;setStatus('visitante · dados só neste aparelho','muted','Sem conta: nada vai para a nuvem. Crie uma conta pela bolinha no topo para guardar na nuvem.');pintaPerfil()}
+$vis.addEventListener('click',entraVisitante);
+const $code=L.querySelector('#nvCode'),$forgot=L.querySelector('.nv-forgot'),$sub=L.querySelector('.nv-sub');
+function modo(m){ // 'entrar' | 'criar' | 'recuperar'
+ isNew=m==='criar';isRec=m==='recuperar';L.dataset.new=isNew?'1':'0';L.dataset.rec=isRec?'1':'0';$err.textContent='';
+ $go.textContent=isNew?'Criar conta':isRec?'Criar senha nova':'Entrar';
+ $swap.textContent=m==='entrar'?'Criar conta':'Já tenho conta';$swap.hidden=!(C.cadastro||m!=='entrar');
+ $forgot.hidden=!REC||m!=='entrar';$vis.hidden=!VISOK||isRec;
+ $vis.firstChild.textContent=visitante?'👀 Continuar como visitante ':'👀 Entrar como visitante ';
+ $sub.textContent=isNew?'Crie sua conta: só usuário e senha':isRec?'Recuperar acesso':'Entre para ver a sua banca';
+ $p.placeholder=isRec?'Nova senha (8+)':'Senha';$p2.placeholder=isRec?'Repita a nova senha':'Repita a senha';
+ $p.autocomplete=isNew||isRec?'new-password':'current-password';
+}
+$swap.addEventListener('click',()=>modo(isNew||isRec?'entrar':'criar'));
+$forgot.addEventListener('click',()=>{modo('recuperar');($u.value?$code:$u).focus()});
+modo('entrar');
+L.querySelector('.nv-eye').addEventListener('click',()=>{const t=$p.type==='password'?'text':'password';$p.type=t;$p2.type=t});
+function showLogin(){document.documentElement.dataset.auth='out';setTimeout(()=>($u.value?$p:$u).focus(),60)}
+const MSG={invalid_credentials:'Usuário ou senha incorretos.',invalid_grant:'Usuário ou senha incorretos.',user_already_exists:'Esse usuário já existe.',
+ email_exists:'Esse usuário já existe.',signup_disabled:'Criação de contas desativada neste site.',weak_password:'Senha fraca: use pelo menos 8 caracteres, com letras e números.',
+ over_request_rate_limit:'Muitas tentativas. Espere alguns minutos.',over_email_send_rate_limit:'Muitas tentativas. Espere alguns minutos.',
+ email_address_invalid:'O Supabase recusou o domínio interno. Troque "dominio" no config e gere o site de novo.',email_not_confirmed:'Conta sem confirmação: desligue "Confirm email" no Supabase.'};
+L.querySelector('form').addEventListener('submit',async e=>{
+ e.preventDefault();$err.textContent='';
+ if(!CFG_OK){$err.textContent='A nuvem ainda não foi configurada.';return}
+ const u=$u.value.trim().toLowerCase(),p=$p.value;
+ if(!userOk(u)){$err.textContent='Usuário: 3 a 30 letras minúsculas, números, ponto, - ou _.';return}
+ if((isNew||isRec)&&p.length<8){$err.textContent='A senha precisa de pelo menos 8 caracteres.';return}
+ if((isNew||isRec)&&p!==$p2.value){$err.textContent='As senhas não são iguais.';return}
+ if(isRec&&normCod($code.value).length!==12){$err.textContent='O código tem 12 letras/números (ex.: ABCD-EFGH-JKMN).';return}
+ if(!p){$err.textContent='Digite a senha.';return}
+ $go.disabled=true;const prevUid=getJSON('banca-nuvem-ultimo-usuario-v1',null);
+ let novoCod=null;
+ try{
+  if(isRec){
+   novoCod=novoCodigo();
+   const r=await rpc('recuperar_senha',{p_email:toEmail(u),p_codigo:normCod($code.value),p_senha:p,p_novo_codigo:normCod(novoCod)});
+   if(!r||!r.ok){$err.textContent=r&&r.erro==='bloqueado'?'Muitas tentativas erradas. Espere 15 minutos.':r&&r.erro==='senha'?'A senha precisa de pelo menos 8 caracteres.':'Usuário ou código incorretos.';return}
+  }
+  const j=isNew?await authCall('signup',{email:toEmail(u),password:p,data:{usuario:u}}):await authCall('token?grant_type=password',{email:toEmail(u),password:p});
+  if(!j.access_token){$err.textContent=MSG.email_not_confirmed;return}
+  if(prevUid&&j.user&&prevUid!==j.user.id){ // outra conta neste navegador: começa limpo
+   try{localStorage.clear()}catch(_){}
+  }
+  if(visitante){ // estava como visitante
+   let leva=isNew;
+   if(!isNew&&hasRecords(extract()))leva=window.confirm('Você tem registros feitos como visitante neste aparelho.\n\nOK = juntar esses registros à sua conta\nCancelar = descartar e abrir só a sua conta');
+   visitante=false;
+   if(!leva){keep(j,u);const keepS=localStorage.getItem(SESS);try{localStorage.clear();localStorage.setItem(SESS,keepS);localStorage.setItem('banca-nuvem-ultimo-usuario-v1',JSON.stringify(sess.uid))}catch(_){}location.reload();return}
+  }
+  try{localStorage.removeItem(VIS)}catch(_){}
+  keep(j,u);try{localStorage.setItem('banca-nuvem-ultimo-usuario-v1',JSON.stringify(sess.uid))}catch(_){}
+  if(prevUid&&prevUid!==sess.uid){location.reload();return}
+  const criou=isNew;$p.value='';$p2.value='';$code.value='';modo('entrar');delete document.documentElement.dataset.auth;syncSair();
+  if(novoCod)await mostraCodigo(novoCod,'Senha trocada! Este é seu código novo');
+  else if(criou&&REC){try{await gravaCodigoNovo('Conta criada! Guarde seu código')}catch(_){try{toast('Não deu para criar o código de recuperação agora. Crie depois no seu perfil (bolinha no topo).')}catch(__){}}}
+  pending=false;await reconcile();
+ }catch(err){
+  $err.textContent=err instanceof AuthError?(MSG[err.code]||('Não deu para entrar ('+err.code+').')):'Sem conexão com a nuvem. Confira a internet.';
+ }finally{$go.disabled=false}
+});
+
+/* ---------- início ---------- */
+if(!sess){if(visitante)entraVisitante();else{setStatus('entre na sua conta','bad');showLogin()}}
+else{setStatus('conectando…','muted');reconcile()}
+setInterval(()=>{if(!document.hidden&&sess&&!busy)reconcile()},6000);
+window.addEventListener('focus',()=>{if(sess&&!busy)reconcile()});
+window.addEventListener('pageshow',()=>{if(sess&&!busy)reconcile()});
+window.addEventListener('online',()=>{if(sess)reconcile()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)reconcile()});
+})();

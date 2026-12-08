@@ -1,0 +1,399 @@
+/* Controle de Banca • edição Mobile
+   A edição original de computador permanece intacta.
+   Todos os estilos desta folha ficam isolados em data-mobile-app. */
+html[data-mobile-app="1"]{
+  --mobile-max:560px;
+  --mobile-accent:var(--ok,#2ecc71);
+  scroll-padding-top:14px;
+  overflow-x:clip;
+  -webkit-text-size-adjust:100%;
+}
+html[data-mobile-app="1"] body{
+  width:100%;min-width:0;overflow-x:clip;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(ellipse 460px 340px at 53% 0%,color-mix(in srgb,var(--ok) 11%,transparent),transparent 77%),var(--bg);
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:0;
+}
+html[data-mobile-app="1"] button,html[data-mobile-app="1"] select,
+html[data-mobile-app="1"] input,html[data-mobile-app="1"] textarea{
+  touch-action:manipulation;
+}
+html[data-mobile-app="1"] input, html[data-mobile-app="1"] select,html[data-mobile-app="1"] textarea{
+  font-size:16px!important;
+  max-width:100%;min-width:0;
+}
+html[data-mobile-app="1"] .app{
+  display:block!important;
+  position:relative;
+  width:min(100%,var(--mobile-max));
+  margin:0 auto;
+  min-height:auto;
+  padding:0 10px 0;
+}
+html[data-mobile-app="1"] :is(#side,#navReveal,#navEdgeSensor,#navScrollUp,#navScrollDown){
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html[data-mobile-app="1"] .content{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:0 0 calc(122px + env(safe-area-inset-bottom,0px))!important;
+  display:block!important;transform:none!important;
+}
+html[data-mobile-app="1"] .content main{
+  margin:0!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  padding:11px 0 45px!important;
+}
+html[data-mobile-app="1"] main>section{width:100%;max-width:100%;min-width:0}
+html[data-mobile-app="1"] main>section[hidden]{display:none!important}
+
+/* Cabeçalho independente, otimizado para telas estreitas. */
+.mobile-masthead{
+  position:relative;
+  z-index:2;
+  width:min(100%,var(--mobile-max));margin:0 auto;
+  padding:calc(13px + env(safe-area-inset-top,0px)) 15px 4px;
+}
+.mobile-brandbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}
+.mobile-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mobile-mark{
+  width:40px;height:40px;border:1px solid color-mix(in srgb,var(--ok) 30%,var(--ln));
+  border-radius:14px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(142deg,color-mix(in srgb,var(--ok) 30%,var(--pn)),color-mix(in srgb,var(--bank) 24%,var(--pn)));
+  box-shadow:0 7px 24px color-mix(in srgb,var(--ok) 12%,transparent),inset 0 1px rgba(255,255,255,.08);
+}
+.mobile-mark svg{width:25px;height:25px;display:block}
+.mobile-brand-name{font-size:15px;line-height:1.1;font-weight:850;letter-spacing:-.55px;color:var(--tx)}
+.mobile-brand-sub{color:var(--mut);font-size:10px;letter-spacing:1.5px;font-weight:800;margin-top:4px}
+.mobile-icon-btn{
+  display:grid!important;place-items:center;width:40px!important;height:40px!important;min-width:40px!important;
+  border-radius:14px!important;
+  color:var(--tx)!important;background:color-mix(in srgb,var(--pn) 90%,transparent)!important;
+  border:1px solid var(--ln)!important;padding:0!important;
+  font-size:22px!important;line-height:1!important;
+  transform:none!important;scale:1!important;animation:none!important;box-shadow:none!important;
+}
+.mobile-balance-panel{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--ok) 26%,var(--ln));
+  border-radius:24px;padding:18px 17px 16px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 14%,var(--pn)) 0%,var(--pn) 47%,color-mix(in srgb,var(--bank) 12%,var(--pn)) 100%);
+  box-shadow:0 14px 30px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.045);
+}
+.mobile-balance-panel::before{
+  content:"";position:absolute;inset:-85px -55px auto auto;
+  width:230px;height:230px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ok) 22%,transparent),transparent 65%);
+  pointer-events:none;z-index:-1;
+}
+.mobile-balance-eyebrow{display:flex;align-items:center;gap:6px;color:color-mix(in srgb,var(--tx) 68%,var(--mut));font-weight:750;font-size:10px;letter-spacing:1.25px;text-transform:uppercase}
+.mobile-live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 11px var(--ok)}
+.mobile-balance-number{font-size:clamp(30px,8.4vw,41px);font-weight:850;letter-spacing:-1.3px;line-height:1.12;margin:9px 0 13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mobile-balance-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mobile-profit-label{font-size:10px;color:var(--mut);margin-bottom:3px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.mobile-profit-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mobile-profit-value.positive{color:var(--ok)}.mobile-profit-value.negative{color:var(--loss)}
+.mobile-new-btn{
+  display:flex!important;align-items:center;justify-content:center;gap:7px;
+  min-height:43px!important;padding:9px 14px!important;
+  border-radius:13px!important;border:0!important;
+  background:var(--ok)!important;color:#062714!important;font-size:12px!important;font-weight:850!important;
+  box-shadow:0 7px 20px color-mix(in srgb,var(--ok) 20%,transparent)!important;
+  white-space:nowrap;
+}
+.mobile-new-btn:active{scale:.96!important;filter:brightness(.95)!important}
+.mobile-game-label{margin-top:11px;padding:0 2px;color:var(--mut);font-size:11px;display:flex;align-items:center;gap:7px}
+.mobile-game-label strong{color:var(--tx);font-weight:750;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:230px}
+.mobile-game-label i{width:6px;height:6px;background:var(--bank);border-radius:50%;display:inline-block}
+
+/* Barra inferior: cinco zonas confortáveis para o dedo. */
+.mobile-bottom-nav{
+  position:fixed;z-index:1001;
+  bottom:0;left:0;right:0;
+  padding:7px max(9px,env(safe-area-inset-left,0px)) calc(9px + env(safe-area-inset-bottom,0px)) max(9px,env(safe-area-inset-right,0px));
+  background:linear-gradient(to top,color-mix(in srgb,var(--bg) 95%,transparent),color-mix(in srgb,var(--bg) 92%,transparent));
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border-top:1px solid color-mix(in srgb,var(--ln) 70%,transparent);
+  transition:transform .2s ease,opacity .2s ease;
+}
+.mobile-bottom-inner{
+  max-width:var(--mobile-max);margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+  border:1px solid color-mix(in srgb,var(--ln) 85%,transparent);
+  border-radius:20px;padding:5px 4px;
+  background:color-mix(in srgb,var(--pn) 93%,var(--bg));
+  box-shadow:0 10px 27px rgba(0,0,0,.19);
+}
+.mobile-nav-btn{
+  position:relative;min-width:0;min-height:58px;
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:0!important;border-radius:15px!important;padding:6px 2px!important;
+  background:transparent!important;color:var(--mut)!important;
+  box-shadow:none!important;filter:none!important;transform:none!important;translate:none!important;scale:1!important;
+  animation:none!important;font-size:10px!important;line-height:1.15;
+  transition:background-color .17s ease,color .17s ease!important;
+}
+.mobile-nav-btn::after{content:none!important;animation:none!important}
+.mobile-nav-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mobile-nav-btn .mobile-nav-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:center;font-weight:650;font-size:10px}
+.mobile-nav-btn.is-active{background:color-mix(in srgb,var(--ok) 13%,transparent)!important;color:var(--ok)!important}
+.mobile-nav-btn.is-active:before{content:"";position:absolute;top:3px;left:calc(50% - 9px);width:18px;height:2px;border-radius:99px;background:var(--ok)}
+.mobile-nav-btn:focus-visible,.mobile-icon-btn:focus-visible,.mobile-more-entry:focus-visible{outline:2px solid var(--ok)!important;outline-offset:2px}
+html[data-mobile-app="1"].mobile-typing .mobile-bottom-nav{opacity:0;transform:translateY(110%);pointer-events:none}
+
+/* Menu de todas as páginas em uma folha inferior nativa. */
+.mobile-more-dialog{
+  position:fixed;z-index:1002;
+  inset:auto 0 0!important;
+  width:min(100%,var(--mobile-max))!important;max-width:var(--mobile-max)!important;
+  max-height:min(82dvh,730px)!important;margin:0 auto!important;
+  border:none!important;background:transparent!important;
+  padding:0!important;overflow:visible!important;
+}
+.mobile-more-dialog::backdrop{background:rgba(2,5,9,.68);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.mobile-more-sheet{
+  background:linear-gradient(158deg,color-mix(in srgb,var(--bank) 9%,var(--pn)),var(--pn) 38%);
+  border:1px solid color-mix(in srgb,var(--ln) 80%,var(--bank));border-radius:25px 25px 0 0;
+  max-height:min(82dvh,730px);overflow-y:auto;overscroll-behavior:contain;
+  padding:12px 15px calc(21px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -16px 65px rgba(0,0,0,.3);
+}
+.mobile-sheet-handle{width:34px;height:4px;background:color-mix(in srgb,var(--mut) 58%,transparent);border-radius:99px;margin:0 auto 13px}
+.mobile-sheet-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.mobile-sheet-heading h2{font-size:18px;letter-spacing:-.45px;margin:0;font-weight:850}
+.mobile-sheet-heading small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
+.mobile-sheet-close{border:1px solid var(--ln)!important;border-radius:12px!important;width:40px;height:40px;padding:0!important;background:var(--bg)!important;font-size:22px!important;line-height:1!important;box-shadow:none!important}
+.mobile-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mobile-more-entry{
+  display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:9px;
+  min-width:0;min-height:96px;border:1px solid var(--ln)!important;
+  border-radius:16px!important;background:color-mix(in srgb,var(--bg) 56%,var(--pn))!important;
+  padding:14px 13px!important;text-align:left!important;box-shadow:none!important;
+  filter:none!important;transform:none!important;animation:none!important;
+}
+.mobile-more-entry.is-active{border-color:color-mix(in srgb,var(--ok) 65%,var(--ln))!important;background:color-mix(in srgb,var(--ok) 10%,var(--pn))!important}
+.mobile-more-entry .mobile-entry-icon{width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--bank) 15%,var(--pn));display:grid;place-items:center;font-size:17px}
+.mobile-more-entry strong{display:block;font-size:12px;line-height:1.1;color:var(--tx)}
+.mobile-more-entry small{color:var(--mut);font-size:10px;margin-top:3px;display:block}
+
+/* Cabeçalho de abas e escolha de jogo. */
+html[data-mobile-app="1"] .top{
+  display:flex!important;align-items:flex-start!important;flex-direction:column!important;
+  gap:8px!important;margin:0!important;border:0!important;padding:8px 4px 10px!important;
+  background:transparent!important;box-shadow:none!important;
+}
+html[data-mobile-app="1"] .top h1{display:none!important}
+html[data-mobile-app="1"] .top .page-tools{order:3!important;margin:0!important;width:100%;display:flex;gap:7px;flex-wrap:wrap}
+html[data-mobile-app="1"] .top .page-tools button{font-size:11px!important;min-height:36px;padding:7px 10px!important}
+html[data-mobile-app="1"] #games{
+  order:1!important;display:flex!important;flex-wrap:nowrap!important;gap:8px!important;
+  width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:3px 1px 7px!important;overscroll-behavior-x:contain;scrollbar-width:none;
+}
+html[data-mobile-app="1"] #games::-webkit-scrollbar{display:none}
+html[data-mobile-app="1"] #games>button{
+  flex:0 0 auto!important;max-width:215px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+  min-height:37px!important;padding:8px 13px!important;
+  border-radius:999px!important;font-size:11px!important;font-weight:750!important;
+  animation:none!important;transform:none!important;translate:none!important;
+}
+html[data-mobile-app="1"] #gform{order:2!important;display:flex;flex-wrap:wrap;gap:7px;width:100%;padding:10px!important;border-radius:14px;background:var(--pn)}
+html[data-mobile-app="1"] #gform[hidden]{display:none!important}
+html[data-mobile-app="1"] #gform input{flex:1 1 125px;min-width:0;max-width:100%;height:42px;border-radius:10px;padding:7px 10px}
+html[data-mobile-app="1"] #gform button{flex:1 1 90px;min-height:40px}
+.mobile-section-label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 3px 4px}
+.mobile-section-label strong{font-size:16px;line-height:1.2;letter-spacing:-.35px;font-weight:850}
+.mobile-section-label small{display:block;font-size:10px;letter-spacing:.05em;color:var(--mut);margin-top:3px}
+.mobile-section-pill{font-size:9px;letter-spacing:.11em;font-weight:850;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--pn));padding:6px 9px;border-radius:100px;white-space:nowrap}
+
+/* Blocos, dados e gráficos: nenhuma largura excede o aparelho. */
+html[data-mobile-app="1"] :is(.cards,.grid,.wgrid,.goal-form,.diary-form,.flow-launch-grid){min-width:0!important;max-width:100%!important}
+html[data-mobile-app="1"] .cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+html[data-mobile-app="1"] :is(.grid,.wgrid,.flow-launch-grid){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+html[data-mobile-app="1"] :is(.card,.box,.wd){min-width:0!important;max-width:100%!important;border-radius:16px!important}
+html[data-mobile-app="1"] .box{padding:15px 13px!important;margin:0 0 10px!important}
+html[data-mobile-app="1"] .card{padding:12px 11px!important;min-height:83px}
+html[data-mobile-app="1"] .card b{font-size:clamp(14px,3.7vw,19px)!important;line-height:1.2!important;overflow-wrap:anywhere}
+html[data-mobile-app="1"] .card span,html[data-mobile-app="1"] .card small{font-size:10px!important;line-height:1.35}
+html[data-mobile-app="1"] #opSum .summary-bank-card,html[data-mobile-app="1"] #opSum>.card:nth-child(2){display:none!important}
+html[data-mobile-app="1"] .box h3{font-size:14px!important;margin-bottom:13px!important}
+html[data-mobile-app="1"] .cat{font-size:11px!important;letter-spacing:.11em!important;margin:20px 1px 11px!important}
+html[data-mobile-app="1"] .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px!important;margin:0 0 12px!important;min-width:0}
+html[data-mobile-app="1"] .bar>button{min-height:43px!important;border-radius:12px!important;padding:10px 11px!important;font-size:12px!important;animation:none!important}
+html[data-mobile-app="1"] .bar>select{flex:1 1 145px;min-width:0!important;min-height:43px;border-radius:12px;padding:7px 10px}
+html[data-mobile-app="1"] .bar label{max-width:100%;min-width:0}
+html[data-mobile-app="1"] .bar label input,html[data-mobile-app="1"] .bar label select{max-width:100%;min-width:0}
+html[data-mobile-app="1"] #t-ops>.bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+html[data-mobile-app="1"] #t-ops>.bar #add{grid-column:1/-1;width:100%;min-height:46px!important;font-weight:850!important}
+html[data-mobile-app="1"] #t-ops>.bar #opsDashBtn{grid-column:1/-1;width:100%}
+html[data-mobile-app="1"] #t-ops>.bar #fs{grid-column:1/-1;width:100%}
+html[data-mobile-app="1"] #t-ops>.bar #od{grid-column:1/-1;width:100%}
+html[data-mobile-app="1"] .ch,html[data-mobile-app="1"] .wgrid .ch{height:230px!important;min-height:0;width:100%!important}
+html[data-mobile-app="1"] .wrap,html[data-mobile-app="1"] .ledger-scroll{max-width:100%;overflow-x:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+html[data-mobile-app="1"] table{max-width:none}
+html[data-mobile-app="1"] .goal-form,html[data-mobile-app="1"] .diary-form{display:grid!important;grid-template-columns:1fr!important;gap:11px!important}
+html[data-mobile-app="1"] .goal-form label,html[data-mobile-app="1"] .diary-form label{min-width:0!important;width:100%;display:flex;flex-direction:column;gap:6px}
+html[data-mobile-app="1"] .goal-form :is(input,select,button),html[data-mobile-app="1"] .diary-form :is(input,select,button){width:100%!important;min-height:43px!important}
+html[data-mobile-app="1"] .cal{gap:4px!important}
+html[data-mobile-app="1"] .cd{min-width:0!important;min-height:58px!important;border-radius:10px!important;padding:5px 3px!important}
+html[data-mobile-app="1"] .cd b{font-size:10px!important}
+html[data-mobile-app="1"] .cd small{font-size:9px!important}
+html[data-mobile-app="1"] #t-cal>.bar{display:grid;grid-template-columns:44px 1fr 44px!important;gap:7px!important}
+html[data-mobile-app="1"] #t-cal>.bar #ctoday{grid-column:1/-1}
+html[data-mobile-app="1"] #t-cal>.bar .mut{grid-column:1/-1;text-align:center}
+html[data-mobile-app="1"] #t-cal>.bar button{min-height:43px}
+html[data-mobile-app="1"] .event-motion-grid,html[data-mobile-app="1"] .create-style-settings .event-motion-grid,html[data-mobile-app="1"] .delete-style-settings .event-motion-grid{grid-template-columns:1fr!important}
+html[data-mobile-app="1"] .month-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html[data-mobile-app="1"] .month-color-grid label{font-size:11px!important;min-width:0;padding:8px 7px!important}
+html[data-mobile-app="1"] .efp{padding-left:0!important}
+html[data-mobile-app="1"] .fx-group{max-width:100%;min-width:0}
+html[data-mobile-app="1"] .motion-preview-actions{align-items:stretch;gap:8px}
+html[data-mobile-app="1"] .motion-preview-btn{flex:1 1 100%;min-height:43px}
+html[data-mobile-app="1"] .flow-quick{max-width:100%;min-width:0}
+html[data-mobile-app="1"] .site-dialog{width:calc(100% - 24px)!important;max-width:520px!important;max-height:88dvh!important;overflow-y:auto!important;border-radius:19px!important;padding:17px!important}
+html[data-mobile-app="1"] dialog :is(input,select,textarea){max-width:100%;min-width:0}
+
+/* Histórico de operações em cartões compactos e fáceis de tocar. */
+html[data-mobile-app="1"] #ops{gap:0!important;min-width:0!important}
+html[data-mobile-app="1"] #ops .mg{min-width:0!important;max-width:100%!important;margin-bottom:9px!important}
+html[data-mobile-app="1"] #ops .mh{border-radius:13px!important;padding:11px 10px!important;gap:7px 9px!important;min-height:48px!important;font-size:12px!important;overflow:hidden}
+html[data-mobile-app="1"] #ops .mh.lv1{font-size:15px!important}
+html[data-mobile-app="1"] #ops .mh.lv2{font-size:14px!important}
+html[data-mobile-app="1"] #ops .mh.lv3{font-size:13px!important}
+html[data-mobile-app="1"] #ops .mh .mst{margin-left:auto!important;display:flex!important;flex-wrap:wrap;gap:4px 8px!important;font-size:10px;justify-content:flex-end;min-width:0}
+html[data-mobile-app="1"] #ops .mh .mst span{white-space:nowrap}
+html[data-mobile-app="1"] #ops .mh .mini{min-height:32px!important;padding:6px 9px!important;font-size:11px!important;border-radius:99px!important}
+html[data-mobile-app="1"] #ops .mh .dots{gap:3px;max-width:100%;min-width:0}
+html[data-mobile-app="1"] #ops .mh .dot{width:6px;height:6px}
+html[data-mobile-app="1"] #ops .mg:not(.col)>.mc2>.mcw{overflow:visible!important}
+html[data-mobile-app="1"] #ops .mg.col>.mc2>.mcw{overflow:hidden!important}
+html[data-mobile-app="1"] #ops .mg.lv1>.mc2>.mcw,html[data-mobile-app="1"] #ops .mg.lv2>.mc2>.mcw{padding:8px 2px 8px 8px!important}
+html[data-mobile-app="1"] #ops .mg.lv3>.mc2>.mcw{padding:8px 3px 9px 7px!important}
+html[data-mobile-app="1"] #ops .op{max-width:100%!important;min-width:0!important;border-radius:15px!important}
+html[data-mobile-app="1"] #ops .op>.sm{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto 15px!important;
+  grid-template-areas:'dt money chev' 'game badge badge'!important;
+  gap:7px 9px!important;
+  min-width:0!important;min-height:88px;
+  padding:12px 10px!important;
+  align-items:center!important;
+}
+html[data-mobile-app="1"] #ops .op>.sm>.dt{grid-area:dt;font-size:clamp(12px,3.2vw,15px)!important;white-space:nowrap;min-width:0}
+html[data-mobile-app="1"] #ops .op>.sm>.dt small{font-size:10px!important}
+html[data-mobile-app="1"] #ops .op>.sm>.gn{grid-area:game;display:block!important;min-width:0!important;font-size:11px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html[data-mobile-app="1"] #ops .op>.sm>.fw{display:none!important}
+html[data-mobile-app="1"] #ops .op>.sm>[data-k="spl"]{grid-area:money;text-align:right;white-space:nowrap;font-size:clamp(12px,3.5vw,15px)!important;max-width:100%;min-width:0}
+html[data-mobile-app="1"] #ops .op>.sm>.badge{grid-area:badge;justify-self:end;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:5px 8px!important;font-size:10px!important;border-radius:99px!important}
+html[data-mobile-app="1"] #ops .op>.sm>.chev{grid-area:chev;justify-self:end}
+html[data-mobile-app="1"] #ops .op .bi{padding:11px 9px 13px!important;min-width:0}
+html[data-mobile-app="1"] #ops .op .oh{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html[data-mobile-app="1"] #ops .op .oh>[data-f="d"],html[data-mobile-app="1"] #ops .op .oh>[data-f="g"]{width:100%!important;max-width:none!important;min-width:0!important;min-height:43px!important;grid-column:auto}
+html[data-mobile-app="1"] #ops .op .oh .note{grid-column:1/-1;min-width:0!important;width:100%!important;max-width:100%!important;min-height:43px!important}
+html[data-mobile-app="1"] #ops .op .oh button{min-width:0!important;min-height:43px!important;font-size:11px!important;padding:7px 6px!important;border-radius:10px!important;white-space:normal!important}
+html[data-mobile-app="1"] #ops .op .oh .del{grid-column:1/-1}
+html[data-mobile-app="1"] #ops .op .tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html[data-mobile-app="1"] #ops .op .t{grid-column:auto!important;min-width:0!important;min-height:76px!important;padding:10px 9px!important;border-radius:12px!important;gap:6px!important}
+html[data-mobile-app="1"] #ops .op .t[data-kpi="pl"],html[data-mobile-app="1"] #ops .op .t[data-kpi="dist"]{grid-column:1/-1!important}
+html[data-mobile-app="1"] #ops .op .t span{font-size:11px!important}
+html[data-mobile-app="1"] #ops .op .t b{font-size:13px!important}
+html[data-mobile-app="1"] #ops .op .t input{min-width:0!important;max-width:100%!important;line-height:1.2}
+html[data-mobile-app="1"] #ops .op .mc{gap:2px!important;min-width:0!important}
+html[data-mobile-app="1"] #ops .op .mc input{width:100%!important;flex:1 1 auto!important;min-width:0!important;font-size:16px!important}
+html[data-mobile-app="1"] #ops .op .mc button{min-width:31px!important;padding:6px 3px!important;min-height:36px!important}
+html[data-mobile-app="1"] #ops .op .tm,html[data-mobile-app="1"] #ops .op .split{padding:10px 8px!important;min-width:0}
+html[data-mobile-app="1"] #ops .op .tm :is(input,button),html[data-mobile-app="1"] #ops .op .split :is(input,button){min-height:40px!important;max-width:100%}
+
+/* Suficientemente compacto até em celulares de 320 px. */
+@media(max-width:360px){
+  .mobile-masthead{padding-left:10px;padding-right:10px}
+  html[data-mobile-app="1"] .app{padding-inline:7px}
+  .mobile-balance-panel{padding:16px 13px 14px}
+  .mobile-nav-btn .mobile-nav-label{font-size:9px}
+  .mobile-bottom-nav{padding-inline:5px}
+  html[data-mobile-app="1"] #ops .op>.sm{gap:5px!important;padding:10px 8px!important}
+  html[data-mobile-app="1"] #ops .mh .mst{font-size:9px}
+}
+@media(min-width:700px){
+  .mobile-masthead{padding-top:26px}
+  html[data-mobile-app="1"] .app{padding-inline:15px}
+  .mobile-bottom-nav{background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 96%,transparent))}
+  .mobile-bottom-inner{box-shadow:0 12px 40px rgba(0,0,0,.28)}
+}
+@media(hover:none),(pointer:coarse){
+  html[data-mobile-app="1"] #cursorUI,html[data-mobile-app="1"] #spot,html[data-mobile-app="1"] #cursorGridLayer{display:none!important}
+  html[data-mobile-app="1"] .card:hover,html[data-mobile-app="1"] .box:hover{filter:none!important}
+  html[data-mobile-app="1"] .mobile-more-entry:hover,html[data-mobile-app="1"] .mobile-nav-btn:hover{transform:none!important;filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-mobile-app="1"] .mobile-bottom-nav{transition:none!important}
+}
+/* Polimento: rótulos da marca e hero original duplicado. */
+.mobile-brand-name,.mobile-brand-sub{display:block}
+html[data-mobile-app="1"] main>section>.ph{display:none!important}
+/* As duas informações financeiras editáveis recebem largura inteira no celular. */
+html[data-mobile-app="1"] #ops .op .t[data-kpi="final"]{grid-column:1/-1!important}
+/* Comandos de sessão com área de toque e contraste adequados. */
+html[data-mobile-app="1"] #ops .op .oh .action-split,
+html[data-mobile-app="1"] #ops .op .oh .action-timer{
+  border:1px solid color-mix(in srgb,var(--ln) 92%,var(--bank))!important;
+  border-radius:10px!important;
+  background:color-mix(in srgb,var(--pn) 85%,var(--bg))!important;
+  padding:7px 8px!important;
+}
+
+/* Mobile v2: controles da v3.5.24, incluindo partículas independentes. */
+html[data-mobile-app="1"] .particle-settings{max-width:100%;min-width:0}
+html[data-mobile-app="1"] .particle-settings .event-motion-grid{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+html[data-mobile-app="1"] .particle-settings .event-motion-grid label{min-width:0!important;max-width:100%!important;white-space:normal!important}
+html[data-mobile-app="1"] .particle-settings input[type="range"]{width:100%!important;max-width:100%!important;touch-action:manipulation!important;min-height:28px}
+html[data-mobile-app="1"] .profile-standard-row{display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px!important}
+html[data-mobile-app="1"] .profile-standard-row button{width:100%!important;min-height:44px!important;white-space:normal!important}
+html[data-mobile-app="1"] .delete-style-settings,html[data-mobile-app="1"] .create-style-settings{min-width:0;max-width:100%}
+html[data-mobile-app="1"] .exit-particle-layer{pointer-events:none!important}
+/* A seleção do preset Dashboard do PC não deve sobrepor o layout mobile. */
+html[data-mobile-app="1"]:is([data-siteview="dashboard"],[data-siteview="dash-compact"]) #ops{min-width:0!important;max-width:100%!important}
+html[data-mobile-app="1"]:is([data-siteview="dashboard"],[data-siteview="dash-compact"]) #ops .mg{min-width:0!important;max-width:100%!important}
+/* Mês/dia fechado: remover o padding sobrescrito pelo layout mobile,
+   para nenhum traço dos dias ficar aparente durante o hover. */
+html[data-mobile-app="1"] #ops .mg.col.lv1>.mc2>.mcw,
+html[data-mobile-app="1"] #ops .mg.col.lv2>.mc2>.mcw,
+html[data-mobile-app="1"] #ops .mg.col.lv3>.mc2>.mcw{
+ padding:0!important;margin:0!important;min-height:0!important;gap:0!important;
+ overflow:hidden!important;visibility:hidden!important;
+}
+
+/* v3.5.26: confirmação sempre visível no aplicativo nativo mobile. */
+html[data-mobile-app="1"] .pc-final-confirm-setting{display:none!important}
+html[data-mobile-app="1"] #ops .op .final-confirm-btn{display:inline-grid!important;place-items:center;flex:0 0 36px;width:36px;height:36px;min-height:36px;touch-action:manipulation}
+html[data-mobile-app="1"] #ops .op .final-confirm-wrap [data-f="f"]{font-size:16px!important;min-width:0!important;max-width:none!important;flex:1 1 auto!important}
+/* A prioridade do layout mobile antigo forçava padding em caixas recolhidas. */
+html[data-mobile-app="1"] #ops .mg.col > .mc2 > .mcw{padding:0!important;margin:0!important;gap:0!important;visibility:hidden!important}
+
+/* Texto de ajuda coerente com a confirmação por toque no aplicativo. */
+html[data-mobile-app="1"] #ops .t:has([data-f="f"])::after{content:'Toque em ✓ para confirmar'!important}
+
+/* v24: categorias no "Mais" (mesmas do menu do PC) */
+.mobile-more-cat{margin:14px 4px 6px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.mobile-more-cat:first-of-type{margin-top:4px}
+/* No celular o menu lateral original fica escondido; as categorias não precisam aparecer nele. */
+html[data-mobile-app="1"] #tabs .nav-cat{display:none!important}
+
+
+/* v27: layouts retos (Chanfrado, Extrato, Mosaico, Cockpit, Mesa, Placar) e temas de cantos retos também no celular.
+   As peças próprias do app móvel (saldo, barra inferior, atalhos) seguem as mesmas quinas de 4 a 6 px. */
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) :is(.mobile-mark,.mobile-icon-btn,.mobile-new-btn,.mobile-nav-btn,.mobile-sheet-close,.mobile-more-entry,.mobile-entry-icon,.mobile-section-pill){border-radius:4px!important}
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(#games>button,#gform,#gform input,.bar>button,.bar>select,.cd,#ops .mh .mini,#ops .op .oh button,#ops .op>.sm>.badge){border-radius:4px!important}
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) :is(.mobile-balance-panel,.mobile-bottom-inner,.site-dialog){border-radius:6px!important}
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) .mobile-more-sheet{border-radius:6px 6px 0 0!important}
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(.card,.box,.wd,#ops .mh,#ops .op){border-radius:4px!important}
+html[data-mobile-app="1"]:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) #ops .op .t{border-radius:2px!important}
+/* Chanfrado no celular: o corte diagonal fica nos painéis e no saldo; botões e atalhos ficam retos (corte em botões pequenos vira losango) */
+html[data-mobile-app="1"][data-skin=chanfro] :is(button,.badge,.mobile-section-pill,.mobile-mark,.mobile-entry-icon){corner-shape:round!important}
+html[data-mobile-app="1"][data-skin=chanfro]:not([data-ux-radius]) :is(button:not(.info-button):not(.mini):not(#tabs button),select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,.badge,.chips button,#games>button){border-radius:3px!important;corner-shape:round!important}
+html[data-mobile-app="1"][data-skin=chanfro]:not([data-ux-radius]) :is(.card,.box,.wd,#ops .mh,#ops .op,.mobile-balance-panel){border-radius:0 12px 0 12px!important;corner-shape:bevel}
+html[data-mobile-app="1"][data-skin=extrato]:not([data-ux-radius]) main .cards{border-radius:4px!important}
+/* auditoria v27: Mosaico no celular (faixa do título alinhada ao padding do celular; a grade não corta os botões ✕ da rotina) */
+html[data-mobile-app="1"][data-skin=mosaico] main .box>h3{margin:-15px -13px 12px!important;padding:9px 13px!important}
+html[data-mobile-app="1"][data-skin=mosaico] main .grid{overflow:visible}

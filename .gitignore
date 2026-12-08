@@ -1,0 +1,11 @@
+# Segurança: nada de dados pessoais, backups ou chaves neste repositório.
+*.json
+!package.json
+*PRIVAD*
+*.pem
+*.key
+*.crt
+.env*
+backups/
+Thumbs.db
+desktop.ini

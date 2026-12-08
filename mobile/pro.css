@@ -1,0 +1,597 @@
+/* Controle de Banca · pro.css (v24)
+   Estilos dos recursos novos, organizados por bloco. Carregado DEPOIS do style.css.
+   1. Camadas de efeitos  2. Menu com categorias  3. Botão 3D e gráficos
+   4. Simulador  5. Relatórios  6. Rotina  7. Calendário  8. Efeitos/partículas
+   9. Layout avançado  10. Miscelânea  11. Impressão */
+
+/* ============ 1. Camadas de efeitos ============ */
+#fxTop{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60;display:block}
+.pfx-preview-box{position:fixed;height:54px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;font-size:12px;color:var(--mut);z-index:59;pointer-events:none}
+
+/* ============ 2. Menu com categorias ============ */
+@property --nav-k{syntax:'<number>';inherits:false;initial-value:1}
+#tabs .nav-cat{position:relative;display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:14px 6px 2px;padding:5px 9px;border-radius:11px;cursor:pointer;user-select:none;color:var(--mut);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.2;transition:background-color .18s,color .18s}
+#tabs .nav-cat:first-child{margin-top:2px}
+#tabs .nav-cat:hover{color:var(--tx);background:color-mix(in srgb,var(--tx) 6%,transparent)}
+#tabs .nav-cat:focus-visible{outline:2px solid color-mix(in srgb,var(--ok) 80%,transparent);outline-offset:1px}
+#tabs .nav-cat cat-ic{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:8px;font-size:12px;line-height:1;background:color-mix(in srgb,var(--tx) 7%,transparent);transition:opacity .2s,background-color .2s}
+#tabs .nav-cat cat-label{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs .nav-cat cat-chev{display:block;flex:none;width:6px;height:6px;margin:0 3px 3px 0;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;rotate:45deg;opacity:.65;transition:rotate .3s cubic-bezier(.2,.8,.25,1),margin .3s}
+#tabs .nav-cat.closed cat-chev{rotate:-45deg;margin:0 4px 0 0}
+#tabs .nav-cat.closed cat-ic{opacity:.55}
+/* separador discreto: um risquinho centralizado, sem encostar nas bordas */
+#tabs .nav-cat:not(:first-child)::before{content:"";position:absolute;left:50%;top:-8px;width:36%;height:1px;translate:-50% 0;border-radius:1px;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--mut) 50%,transparent),transparent)}
+html[data-nav-cats="0"] #tabs .nav-cat{display:none}
+/* recolher de verdade (sem deixar buraco) — ver NAVC.animate em features.js */
+html:root body #side #tabs button[data-cat][data-t].nav-gone.nav-gone.nav-gone{display:none!important}
+html:root body #side #tabs button[data-cat][data-t].nav-anim.nav-anim{overflow:hidden!important;pointer-events:none!important}
+html:root body #side #tabs button[data-cat][data-t].nav-anim.nav-anim-v{height:calc(var(--nav-s0) * var(--nav-k))!important;min-height:0!important;max-height:none!important;padding-top:calc(var(--nav-p0) * var(--nav-k))!important;padding-bottom:calc(var(--nav-p1) * var(--nav-k))!important;margin-bottom:calc(var(--nav-gap) * (var(--nav-k) - 1))!important}
+html:root body #side #tabs button[data-cat][data-t].nav-anim.nav-anim-h{width:calc(var(--nav-s0) * var(--nav-k))!important;min-width:0!important;max-width:none!important;flex:0 0 auto!important;padding-left:calc(var(--nav-p0) * var(--nav-k))!important;padding-right:calc(var(--nav-p1) * var(--nav-k))!important;margin-right:calc(var(--nav-gap) * (var(--nav-k) - 1))!important}
+/* Só ícones (vertical) ou menu recolhido: a categoria vira um ícone centralizado */
+:is(#side.c,html[data-nav-labels=icons] #side) #tabs .nav-cat{justify-content:center;margin:12px auto 2px;padding:3px;width:auto;align-self:center;gap:0}
+:is(#side.c,html[data-nav-labels=icons] #side) #tabs .nav-cat cat-label,:is(#side.c,html[data-nav-labels=icons] #side) #tabs .nav-cat cat-chev{display:none}
+:is(#side.c,html[data-nav-labels=icons] #side) #tabs .nav-cat cat-ic{width:26px;height:26px;border-radius:9px;position:relative}
+:is(#side.c,html[data-nav-labels=icons] #side) #tabs .nav-cat.closed cat-ic::after{content:"";position:absolute;right:-2px;bottom:-2px;width:7px;height:7px;border-radius:50%;background:var(--mut);box-shadow:0 0 0 2px var(--pn)}
+/* Menus horizontais (topo e dock) */
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat{flex-direction:column;justify-content:center;align-self:center;gap:3px;margin:0 3px 0 12px;padding:4px 6px;min-width:0;font-size:8.5px;letter-spacing:.06em}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat:first-child{margin-left:2px}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat:not(:first-child)::before{left:-8px;top:50%;width:1px;height:46%;translate:0 -50%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--mut) 50%,transparent),transparent)}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat cat-label{max-width:68px;text-align:center}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat cat-chev{display:none}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat cat-ic{position:relative}
+html:is([data-lay=top],[data-lay=dock]) #tabs .nav-cat.closed cat-ic::after{content:"";position:absolute;right:-2px;bottom:-2px;width:7px;height:7px;border-radius:50%;background:var(--mut);box-shadow:0 0 0 2px var(--pn)}
+html:is([data-lay=top],[data-lay=dock])[data-nav-labels=icons] #tabs .nav-cat cat-label{display:none}
+/* Botões das abas: geometria redonda e simétrica em TODOS os estilos */
+html[data-nav-buttons="square"] #tabs button[data-t]{border-radius:10px!important}
+html[data-nav-buttons="underline"] #tabs button[data-t]{border-radius:11px!important;border-bottom:1px solid transparent!important;border-top:1px solid transparent!important}
+html[data-nav-buttons="underline"] #tabs button[data-t].on{border-bottom-color:transparent!important;background:linear-gradient(var(--ok),var(--ok)) center bottom 3px / 34% 2.5px no-repeat,color-mix(in srgb,var(--ok) 11%,transparent)!important}
+html[data-nav-buttons] #tabs button[data-t]{justify-content:center}
+html[data-lay=side][data-nav-labels=full] #side:not(.c) #tabs button[data-t],html[data-lay=right][data-nav-labels=full] #side:not(.c) #tabs button[data-t]{justify-content:flex-start!important}
+html[data-nav-buttons] #tabs button[data-t]:focus-visible{outline:2px solid color-mix(in srgb,var(--ok) 85%,transparent)!important;outline-offset:2px!important}
+html[data-nav-float="1"] #side{border-radius:20px!important}
+html:is([data-lay=top],[data-lay=dock]) #side{border-radius:18px}
+/* Aviso da Rotina: ponto no botão do menu (o ::after dos botões é desligado no style.css) */
+html #tabs button[data-t=routine]{position:relative}
+html #tabs button[data-t=routine][data-alert="1"]::before,html #tabs button[data-t=routine][data-alert="2"]::before{content:"";position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--loss);box-shadow:0 0 0 2px var(--pn),0 0 10px var(--loss);animation:rtDot 1.6s ease-in-out infinite;z-index:2}
+html #tabs button[data-t=routine][data-alert="2"]::before{background:var(--date);box-shadow:0 0 0 2px var(--pn)}
+@keyframes rtDot{50%{opacity:.45}}
+html[data-anim=off] #tabs button[data-t=routine]::before{animation:none}
+
+/* ============ 3. Botão 3D e gráficos ============ */
+#chart3dToggle{font-weight:700;letter-spacing:.02em;font-size:12px;padding:5px 10px;border-color:color-mix(in srgb,var(--bank) 55%,var(--ln));color:color-mix(in srgb,var(--bank) 55%,var(--tx))}
+#chart3dToggle.on{background:linear-gradient(135deg,color-mix(in srgb,var(--bank) 70%,var(--pn)),color-mix(in srgb,var(--win) 60%,var(--pn)));color:#fff;border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--bank) 50%,transparent),0 6px 18px -6px color-mix(in srgb,var(--bank) 70%,transparent)}
+canvas.chart-3d{cursor:grab}
+canvas.chart-3d:active{cursor:grabbing}
+.ch.ch-tall{height:320px}
+.c3d-fields{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.sim-inline{display:flex;align-items:center;gap:8px}
+.sim-inline input[type=range]{flex:1;min-width:0}
+.sim-inline b{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ============ 4. Simulador ============ */
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-bottom:10px}
+.sim-grid label{display:flex;flex-direction:column;gap:5px;margin:0!important;font-size:12px;color:var(--mut)}
+.sim-grid label input:not([type=range]),.sim-grid label select{width:100%;color:var(--tx)}
+.sim-manual{padding:10px;border:1px dashed color-mix(in srgb,var(--ln) 90%,transparent);border-radius:10px;transition:opacity .2s}
+.sim-manual.off{opacity:.42}
+.sim-manual.off::before{content:"Usados só no modo “Parâmetros manuais” (ou quando faltam dados)";grid-column:1/-1;font-size:11px;color:var(--mut)}
+.sim-actions{margin:4px 0 0}
+#simInfo{font-size:12px}
+.sim-legend,.sim-note{font-size:12px;margin:8px 0 0}
+.sim-note{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--date) 8%,var(--pn));border:1px solid color-mix(in srgb,var(--date) 25%,var(--ln))}
+#t-sim .wide-box{grid-column:1/-1}
+
+/* ============ 5. Relatórios ============ */
+.rep-bar label select{margin-left:4px}
+.rep-heat-box{overflow:hidden}
+.rep-heat-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px}
+.rep-heat-legend{display:flex;gap:3px}
+.rep-heat-legend i{width:12px;height:12px;border-radius:3px}
+.rep-heat-legend i:nth-child(1){background:color-mix(in srgb,var(--loss) 100%,var(--pn))}
+.rep-heat-legend i:nth-child(2){background:color-mix(in srgb,var(--loss) 60%,var(--pn))}
+.rep-heat-legend i:nth-child(3){background:color-mix(in srgb,var(--loss) 25%,var(--pn))}
+.rep-heat-legend i:nth-child(4){background:color-mix(in srgb,var(--ln) 55%,var(--pn))}
+.rep-heat-legend i:nth-child(5){background:color-mix(in srgb,var(--ok) 25%,var(--pn))}
+.rep-heat-legend i:nth-child(6){background:color-mix(in srgb,var(--ok) 60%,var(--pn))}
+.rep-heat-legend i:nth-child(7){background:color-mix(in srgb,var(--ok) 100%,var(--pn))}
+.rep-heat-wrap{width:100%;overflow-x:auto}
+.rep-heat{display:block}
+.rep-table{min-width:880px}
+.rep-table th,.rep-table td{padding:8px 10px;text-align:right}
+.rep-table th:first-child,.rep-table td:first-child{text-align:left}
+.rep-table tbody tr:hover td{background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.rep-table tr.rep-empty td{opacity:.55}
+.rep-table tfoot th{background:color-mix(in srgb,var(--bank) 30%,var(--pn));border-top:2px solid var(--bank)}
+.rep-cmp-bar input{margin-left:6px}
+.rep-cmp{display:grid;gap:2px;margin-top:6px}
+.rep-cmp-row{display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(3,minmax(90px,1fr));gap:10px;padding:8px 10px;border-radius:8px;align-items:center;font-variant-numeric:tabular-nums}
+.rep-cmp-row:nth-child(even){background:color-mix(in srgb,var(--tx) 3.5%,transparent)}
+.rep-cmp-row>b{text-align:right;font-weight:600}
+.rep-cmp-head{color:var(--mut);font-size:12px}
+.rep-cmp-head b{color:var(--tx)}
+.rep-rank{display:grid;gap:6px}
+.rep-day{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;text-align:left;padding:8px 10px;border-radius:10px}
+.rep-day i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--bank) 25%,var(--pn));font-size:12px;font-weight:700}
+.rep-day span{color:var(--mut);font-size:12.5px}
+
+/* ============ 6. Rotina ============ */
+.rt-alerts{display:grid;gap:8px;margin:-4px 0 14px}
+.rt-alerts:empty{display:none}
+.alert.i{background:color-mix(in srgb,var(--win) 16%,var(--pn));border:1px solid color-mix(in srgb,var(--win) 40%,var(--ln));color:var(--tx)}
+.rt-today .card .pg{margin:6px 0 4px}
+.rt-plbar{position:relative;height:10px;margin:8px 0 4px;border-radius:6px;overflow:visible;display:flex}
+.rt-plbar i{flex:1;height:100%}
+.rt-plbar .rt-pl-loss{background:linear-gradient(90deg,var(--loss),color-mix(in srgb,var(--loss) 25%,var(--pn)));border-radius:6px 0 0 6px}
+.rt-plbar .rt-pl-win{background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 25%,var(--pn)),var(--ok));border-radius:0 6px 6px 0}
+.rt-plbar b{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:3px;background:var(--tx);box-shadow:0 0 0 2px var(--pn);transition:left .5s cubic-bezier(.2,.8,.25,1)}
+.rt-check-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.rt-check-head p{margin:0;font-size:12.5px}
+.rt-ring{position:relative;width:64px;height:64px;flex:none}
+.rt-ring svg{width:100%;height:100%;rotate:-90deg}
+.rt-ring circle{fill:none;stroke-width:3.4}
+.rt-ring-bg{stroke:color-mix(in srgb,var(--ln) 90%,transparent)}
+.rt-ring-fg{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .5s cubic-bezier(.2,.8,.25,1);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ok) 60%,transparent))}
+.rt-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px}
+.rt-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.rt-list li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ln);border-radius:10px;background:color-mix(in srgb,var(--bg) 55%,var(--pn));transition:border-color .2s,background-color .2s}
+.rt-list li.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--ln));background:color-mix(in srgb,var(--ok) 9%,var(--pn))}
+.rt-list li.done .rt-text{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent);color:var(--mut)}
+.rt-chk{position:relative;margin:0!important;display:grid!important;place-items:center;cursor:pointer}
+.rt-chk input{position:absolute;opacity:0;width:22px;height:22px;margin:0;cursor:pointer}
+.rt-box{width:22px;height:22px;border-radius:7px;border:2px solid var(--ln);display:grid;place-items:center;transition:background-color .18s,border-color .18s}
+.rt-box::after{content:"";width:6px;height:11px;border:solid #06210f;border-width:0 2.5px 2.5px 0;rotate:45deg;translate:0 -1px;scale:0;transition:scale .22s cubic-bezier(.3,1.6,.5,1)}
+.rt-chk input:checked+.rt-box{background:var(--ok);border-color:var(--ok)}
+.rt-chk input:checked+.rt-box::after{scale:1}
+.rt-chk input:focus-visible+.rt-box{outline:2px solid var(--ok);outline-offset:2px}
+.rt-text{flex:1;min-width:0;background:transparent!important;border:1px solid transparent!important;padding:4px 6px!important}
+.rt-text:focus{border-color:var(--ln)!important;background:var(--bg)!important}
+.rt-move{display:flex;flex-direction:column}
+.rt-move .x{padding:0 6px;font-size:9px;line-height:1.3}
+.rt-move .x:disabled{opacity:.25;cursor:default}
+.rt-add{display:flex;gap:6px}
+.rt-add input{flex:1;min-width:0}
+.rt-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.rt-limits label{display:flex;flex-direction:column;gap:5px;margin:0!important;font-size:12px;color:var(--mut)}
+.rt-limits input{width:100%;color:var(--tx)}
+.rt-history{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.rt-day{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rt-day i{width:100%;aspect-ratio:1;max-width:34px;border-radius:7px;border:1.5px solid var(--ln);background:linear-gradient(0deg,color-mix(in srgb,var(--ok) 75%,var(--pn)) calc(var(--k)*100%),color-mix(in srgb,var(--bg) 60%,var(--pn)) calc(var(--k)*100%))}
+.rt-day.played i{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bank) 55%,transparent)}
+.rt-day.broke i{border-color:var(--loss);box-shadow:0 0 0 1px var(--loss),0 0 10px -2px var(--loss)}
+.rt-day small{font-size:10px;color:var(--mut)}
+@media(max-width:700px){.rt-history{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+/* ============ 7. Calendário ============ */
+.cal-title{min-width:180px;text-align:center}
+.cal .cd.up{background:color-mix(in srgb,var(--ok) var(--heat,40%),var(--pn))!important}
+.cal .cd.down{background:color-mix(in srgb,var(--loss) var(--heat,40%),var(--pn))!important}
+.cal .cd.flat{background:color-mix(in srgb,var(--mut) 18%,var(--pn))!important}
+.cal .cd.up b,.cal .cd.down b{color:var(--tx)!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cal .cd[data-d]{cursor:pointer}
+.cal .cd[data-d]:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+
+/* ============ 8. Efeitos e partículas ============ */
+.efp.efp-pfx .pfx-row{flex:1 1 100%}
+.efp>label{display:inline-flex;align-items:center;gap:8px}
+.pfx-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;padding-top:8px;margin-top:4px;border-top:1px dashed color-mix(in srgb,var(--ln) 85%,transparent)}
+.pfx-row label{display:flex;flex-direction:column;gap:4px;margin:0!important;font-size:12px;color:var(--mut)}
+.pfx-row label select{width:100%;color:var(--tx)}
+.pfx-row label input[type=range]{width:100%}
+.pfx-row label b{font-size:11px;color:var(--tx)}
+.pfx-test{align-self:end;justify-self:start}
+.efp-note{margin:4px 0 8px;font-size:12px}
+.delete-style-settings .particle-settings .event-motion-grid select,.delete-style-settings .particle-settings .event-motion-grid input[type=color]{margin-top:4px}
+
+/* ============ 9. Layout avançado (só age quando o ajuste sai do "Auto") ============ */
+.ux-fields{display:grid;gap:10px}
+.ux-fields label{display:flex;flex-direction:column;gap:5px;margin:0!important;font-size:12px;color:var(--mut)}
+.ux-fields select{width:100%;color:var(--tx)}
+.ux-preview .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ux-preview .box{margin:0 0 10px}
+html[data-ux-zoom] .content{zoom:var(--ux-zoom)}
+html[data-ux-maxw] main{max-width:var(--ux-maxw)}
+html[data-ux-maxw] header.top{max-width:var(--ux-maxw)}
+html[data-ux-align=center] main,html[data-ux-align=center] header.top{margin-inline:auto}
+html[data-ux-align=left] main,html[data-ux-align=left] header.top{margin-inline:0 auto}
+html[data-ux-head=compact] main>section>.ph{padding-block:2px!important;margin-bottom:8px!important}
+html[data-ux-head=compact] main>section>.ph .ic{width:30px!important;height:30px!important;font-size:16px!important}
+html[data-ux-head=compact] main>section>.ph p{display:none}
+html[data-ux-head=compact] main>section>.ph h2{font-size:18px!important}
+html[data-ux-head=hidden] main>section>.ph{display:none!important}
+html[data-ux-font=rounded] body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Segoe UI Variable Display",system-ui,sans-serif!important}
+html[data-ux-font=geo] body{font-family:"Century Gothic","Futura","Avenir Next","Montserrat",system-ui,sans-serif!important}
+html[data-ux-font=humanist] body{font-family:"Segoe UI Variable Text","Segoe UI","Gill Sans","Fira Sans","Ubuntu",system-ui,sans-serif!important}
+html[data-ux-font=serif] body{font-family:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif!important}
+html[data-ux-font=mono] body{font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace!important}
+html[data-ux-font=condensed] body{font-family:"Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif!important;font-stretch:condensed}
+html[data-ux-font] button,html[data-ux-font] input,html[data-ux-font] select,html[data-ux-font] textarea{font-family:inherit!important}
+html[data-ux-nums=tabular] :is(.card b,.t b,.mst,td,.rep-cmp-row b){font-variant-numeric:tabular-nums}
+html[data-ux-nums=bold] :is(.card b,.t b,[data-k=spl]){font-weight:800!important;letter-spacing:-.01em}
+html[data-ux-radius] :is(.card,.box,.op,.t,.wrap,#rng,.mg>.mh,.goal-entry,.fr input,.cd,.cfg-card,.rt-list li,.rep-day,dialog.site-dialog){border-radius:var(--ux-radius)!important}
+html[data-ux-radius] :is(button:not(.mini):not(.info-button),select,input:not([type=range]):not([type=checkbox]):not([type=color])){border-radius:calc(var(--ux-radius)*.6)!important}
+html[data-ux-border] :is(.card,.box,.op,.t,.wrap,.mg>.mh,.goal-entry,.cd){border-width:var(--ux-border)!important}
+html[data-ux-gap] :is(.cards,.grid,.tiles,#ops,.rep-rank,.rt-list){gap:var(--ux-gap)!important}
+html[data-ux-gap] main>section>:is(.box,.cards,.grid){margin-bottom:calc(var(--ux-gap) + 4px)!important}
+html[data-ux-shadow] :is(.card,.box,.op){box-shadow:0 calc(var(--ux-shadow)*1.4px) calc(var(--ux-shadow)*4px) calc(var(--ux-shadow)*-.6px) rgba(0,0,0,calc(.06 + var(--ux-shadow)*.045))!important}
+html[data-ux-glass] :is(.card,.box,.op,#rng,.mg>.mh){background:color-mix(in srgb,var(--pn) calc(100% - var(--ux-glass)*6%),transparent)!important;-webkit-backdrop-filter:blur(calc(var(--ux-glass)*1.6px)) saturate(1.15);backdrop-filter:blur(calc(var(--ux-glass)*1.6px)) saturate(1.15)}
+html[data-ux-accent=off] :is(.card,.t){border-top-width:var(--ux-border,1px)!important;border-top-color:var(--ln)!important}
+html[data-ux-accent=on] .card{border-top:3px solid var(--bank)!important}
+html[data-ux-cards] main .cards{grid-template-columns:repeat(var(--ux-cards),minmax(0,1fr))!important}
+html[data-ux-cols] main .grid:not(.ux-grid){grid-template-columns:repeat(var(--ux-cols),minmax(0,1fr))!important}
+html[data-ux-tiles] .op .tiles{grid-template-columns:repeat(var(--ux-tiles),minmax(0,1fr))!important}
+html[data-ux-chart-h] main .ch{height:var(--ux-chart-h)!important}
+html[data-ux-btn=sm] main :is(button,select){font-size:12px;padding:4px 9px}
+html[data-ux-btn=lg] main :is(button,select){font-size:15px;padding:9px 16px}
+@media(max-width:760px){html[data-ux-cards] main .cards{grid-template-columns:repeat(min(var(--ux-cards),2),minmax(0,1fr))!important}html[data-ux-cols] main .grid:not(.ux-grid){grid-template-columns:1fr!important}html[data-ux-tiles] .op .tiles{grid-template-columns:repeat(min(var(--ux-tiles),3),minmax(0,1fr))!important}}
+
+/* ============ 10. Miscelânea ============ */
+button.danger{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,var(--ln))}
+button.danger:hover{background:color-mix(in srgb,var(--loss) 14%,var(--pn))}
+.bk-main{display:flex;flex-wrap:wrap;gap:8px}
+.bk-text{margin-top:6px}
+.ux-grid .cfg-card{align-self:start}
+
+/* ============ 11. Impressão (Relatórios → Imprimir / PDF) ============ */
+@media print{
+ html[data-print=reports] body{background:#fff!important;color:#111!important}
+ html[data-print=reports] :is(#side,#navReveal,#navEdgeSensor,header.top,#rng,#fx,#fxTop,#spot,#cursorUI,#cursorGridLayer,#ring,#lan-status,#toasts,#pageScrollProgress,.rep-bar,.info-button,main>section:not(#t-reports)){display:none!important}
+ html[data-print=reports] :is(.card,.box,.wrap){background:#fff!important;border-color:#ccc!important;box-shadow:none!important;color:#111!important;animation:none!important}
+ html[data-print=reports] .rep-table th{background:#eee!important;color:#111!important}
+ html[data-print=reports] main{padding:0!important}
+}
+
+/* ============ 12. Dock/topo do tamanho do conteúdo ============
+   A largura escolhida em "Largura da barra / dock" vira o MÁXIMO: ao recolher uma categoria a barra
+   encolhe junto (antes ficava com espaço vazio). */
+html:root:is([data-lay=top],[data-lay=dock]) body #side#side{width:fit-content!important;max-width:min(var(--nav-horizontal-width,650px),calc(100vw - 24px))!important}
+html:root:is([data-lay=top],[data-lay=dock]) body #side #tabs#tabs{width:auto!important;flex:0 1 auto!important;justify-content:flex-start!important}
+
+/* ============ 13. Nitidez no hover (sem texto borrado e sem mudar de tamanho) ============
+   Antes: botões, cards, quadradinhos, ⓘ e lixeira cresciam no hover (scale) e ficavam numa camada de GPU
+   permanente (will-change) — o texto era desenhado no tamanho original e esticado: perdia nitidez ao entrar
+   e "estalava" ao sair, e o tamanho mudava. Agora o hover NÃO muda o tamanho: acende contorno, sombra e cor.
+   O clique (afundar) continua, por ser instantâneo. */
+html[data-anim] :is(button,.card,.info-button,.trash,.goal-entry,.rep-day,.cd,#games>button,.chips button):hover:not(:active){scale:none!important}
+html[data-anim] .trash:hover,html[data-anim] .trash:focus-visible{transform:none!important}
+html[data-anim] .info-button:hover{transform:none!important}
+html[data-anim=on] button:not(#side button),html[data-anim=on] .t,html[data-perf] main>section .card:hover{will-change:auto!important;backface-visibility:visible!important}
+/* o "levantar" dos cards usa pixels inteiros (meio pixel deixava o texto borrado) */
+[data-ef~=hov] .card:hover{transform:translateY(round(calc(var(--hov-pw,5) * -.6px - var(--hov-sz,5) * .1px),1px))}
+/* Botão: o efeito "cresce" virou um anel de luz em volta (mesmo tamanho, texto sempre nítido) */
+html[data-ef~=btnGrow] button:not(#side button):not(.mini):not(.info-button):not(.trash):hover{box-shadow:0 0 0 calc(var(--btnGrow-pw,5) * .32px) color-mix(in srgb,var(--btnGrow-col,var(--fxg)) 55%,transparent),0 calc(var(--btnGrow-sz,5) * .8px) calc(var(--btnGrow-sz,5) * 2.4px) -2px color-mix(in srgb,var(--btnGrow-col,var(--fxg)) 30%,transparent)!important;border-color:color-mix(in srgb,var(--btnGrow-col,var(--fxg)) 70%,var(--ln))!important;transition:box-shadow calc(1.2s/var(--btnGrow-sp,5)),border-color calc(1.2s/var(--btnGrow-sp,5))}
+/* Cards: "zoom" virou contorno luminoso */
+html[data-ef~=cardZoom] .card:hover{box-shadow:0 0 0 calc(var(--cardZoom-pw,5) * .25px) color-mix(in srgb,var(--cardZoom-col,var(--fxg)) 55%,transparent),0 calc(var(--cardZoom-sz,5) * 1.6px) calc(var(--cardZoom-sz,5) * 4px) -4px rgba(0,0,0,.4)!important}
+html[data-ef~=sumScale] :is(#opSum,#kpi,#perf,#cstat,#fcards,#gcards,#insc,#riskCards,#gdisc,#repCards,#simCards,#rtToday)>.card:hover{box-shadow:0 0 0 calc(var(--sumScale-pw,5) * .3px) color-mix(in srgb,var(--sumScale-col,var(--ok)) 50%,transparent)!important}
+/* Quadradinhos da operação: voltam a CRESCER no hover (efeito "Cards sobem ao passar o mouse"), agora nítidos:
+   sem camada de GPU permanente, o navegador redesenha o texto no tamanho final — texto e caixa crescem juntos. */
+html[data-anim=on] .t{transform-origin:50% 50%;will-change:auto!important;backface-visibility:visible!important;transition:scale .26s cubic-bezier(.22,.8,.3,1),border-color .24s,box-shadow .24s!important}
+html[data-anim=on][data-ef~=hov] .op .t:hover{scale:calc(1 + var(--hov-pw,5) * .006)!important;z-index:2;position:relative}
+html[data-anim=on] .t:hover{border-color:var(--tc)!important;box-shadow:0 10px 22px -8px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--tc) 40%,transparent)!important}
+/* Abas do menu: sem crescer no hover (deixava o contorno torto e o texto borrado) */
+html[data-nav-buttons] #tabs button[data-t]:hover,html[data-side-skin] #tabs button:hover{scale:none!important}
+
+/* ============ 14. Cinco layouts novos (cantos arredondados, mesmas fontes) ============
+   Cada um usa a estrutura de um layout existente (data-siteview) + acabamento próprio (data-skin). */
+/* comum a todos: cantos macios e controles arredondados */
+html[data-skin] :is(button,select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea){border-radius:11px}
+html[data-skin] :is(.badge,.chips button,#games>button){border-radius:999px!important}
+html[data-skin] .t{border-radius:13px!important}
+html[data-skin] dialog.site-dialog{border-radius:22px!important}
+html[data-skin] .wrap{border-radius:14px!important}
+html[data-skin] .pg,html[data-skin] .pg i{border-radius:999px!important}
+
+/* --- Suave: sem bordas, sombra macia, superfícies levemente iluminadas --- */
+html[data-skin=soft] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card){border:0!important;border-radius:20px!important;background:linear-gradient(165deg,color-mix(in srgb,var(--pn) 92%,var(--tx) 8%),var(--pn) 60%)!important;box-shadow:0 14px 30px -18px rgba(0,0,0,.65),inset 0 1px 0 color-mix(in srgb,var(--tx) 7%,transparent)!important}
+html[data-skin=soft] .card{border-top:0!important;padding:14px 16px!important}
+html[data-skin=soft] .card::after{content:"";position:absolute;left:16px;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--bank);opacity:.85;pointer-events:none}
+html[data-skin=soft] .card{position:relative}
+html[data-skin=soft] #ops .mh{border:0!important;border-radius:16px!important;background:color-mix(in srgb,var(--pn) 88%,var(--tx) 12%)!important;box-shadow:0 8px 18px -14px rgba(0,0,0,.7)!important}
+html[data-skin=soft] button:not(#tabs button):not(.mini):not(.x):not(.info-button):not(.trash):not(.on):not(.primary):not([style*=background]):not(.danger){border-color:transparent!important;background:color-mix(in srgb,var(--pn) 84%,var(--tx) 16%)}
+html[data-skin=soft] .top{border-bottom:0!important}
+html[data-skin=soft] .cat::after{opacity:.35}
+
+/* --- Flutuante: cabeçalho e menu como cartões soltos, painéis com elevação --- */
+html[data-skin=float] .top{position:sticky;top:10px;z-index:5;margin:10px 14px 4px;border:1px solid color-mix(in srgb,var(--ln) 70%,transparent)!important;border-radius:20px;background:color-mix(in srgb,var(--pn) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 16px 36px -22px rgba(0,0,0,.8)}
+html[data-skin=float][data-lay=side] #side:not(.c),html[data-skin=float][data-lay=right] #side:not(.c),html[data-skin=float][data-lay=side] #side.c,html[data-skin=float][data-lay=right] #side.c{margin:10px;height:calc(100dvh - 20px)!important;border:1px solid color-mix(in srgb,var(--ln) 70%,transparent)!important;border-radius:22px!important;box-shadow:0 18px 40px -24px rgba(0,0,0,.85)}
+html[data-skin=float] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card){border:1px solid color-mix(in srgb,var(--ln) 55%,transparent)!important;border-radius:18px!important;box-shadow:0 18px 34px -22px rgba(0,0,0,.75)!important}
+html[data-skin=float] .card{border-top:3px solid color-mix(in srgb,var(--bank) 80%,transparent)!important}
+html[data-skin=float] :is(.card,.box,.op):hover{box-shadow:0 24px 44px -24px rgba(0,0,0,.85),0 0 0 1px color-mix(in srgb,var(--bank) 30%,transparent)!important}
+html[data-skin=float] #ops .mh{border-radius:15px!important;box-shadow:0 10px 22px -18px rgba(0,0,0,.8)}
+html[data-skin=float] main{padding-top:10px}
+
+/* --- Bento: blocos de tamanhos diferentes, o primeiro indicador em destaque --- */
+html[data-skin=bento] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card){border-radius:24px!important;border:1px solid color-mix(in srgb,var(--ln) 65%,transparent)!important}
+html[data-skin=bento] main .cards{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:dense}
+html[data-skin=bento] main :is(#kpi,#perf,#repCards,#simCards,#fcards,#riskCards,#cstat,#diaryCards)>.card:first-child{grid-column:span 2;grid-row:span 2;justify-content:center;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--bank) 26%,var(--pn)),var(--pn) 70%)!important}
+html[data-skin=bento] main :is(#kpi,#perf,#repCards,#simCards,#fcards,#riskCards,#cstat,#diaryCards)>.card:first-child b{font-size:clamp(24px,2.4vw,34px)!important}
+html[data-skin=bento] .card{border-top:1px solid color-mix(in srgb,var(--ln) 65%,transparent)!important;background:linear-gradient(160deg,color-mix(in srgb,var(--pn) 94%,var(--win) 6%),var(--pn))!important}
+html[data-skin=bento] .card:nth-child(3n+2){background:linear-gradient(160deg,color-mix(in srgb,var(--pn) 93%,var(--ok) 7%),var(--pn))!important}
+html[data-skin=bento] .card:nth-child(3n){background:linear-gradient(160deg,color-mix(in srgb,var(--pn) 93%,var(--date) 7%),var(--pn))!important}
+html[data-skin=bento] #t-geral>.grid>.box:first-child,html[data-skin=bento] #t-stats>.grid>.box:first-child{grid-column:1/-1}
+html[data-skin=bento] #ops .mh{border-radius:18px!important}
+@media(max-width:760px){html[data-skin=bento] main .cards>.card:first-child{grid-row:auto!important}}
+
+/* --- Contorno luminoso: painéis translúcidos com borda fina tingida e brilho no hover --- */
+html[data-skin=outline] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card){background:color-mix(in srgb,var(--pn) 58%,transparent)!important;border:1px solid color-mix(in srgb,var(--bank) 34%,var(--ln))!important;border-radius:16px!important;box-shadow:none!important;transition:border-color .25s,box-shadow .25s}
+html[data-skin=outline] .card{border-top:1px solid color-mix(in srgb,var(--bank) 34%,var(--ln))!important;border-left:3px solid color-mix(in srgb,var(--bank) 70%,transparent)!important}
+html[data-skin=outline] :is(.card,.box,.op):hover{border-color:color-mix(in srgb,var(--ok) 60%,var(--ln))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 25%,transparent),0 0 22px -6px color-mix(in srgb,var(--ok) 35%,transparent)!important}
+html[data-skin=outline] #ops .mh{background:color-mix(in srgb,var(--pn) 50%,transparent)!important;border:1px solid color-mix(in srgb,var(--head-accent,var(--bank)) 45%,var(--ln))!important;border-radius:14px!important}
+html[data-skin=outline] button:not(#tabs button):not(.mini):not(.info-button):not(.trash):not(.primary):not([style*=background]):not(.on):not(#chart3dToggle){background:transparent;border-color:color-mix(in srgb,var(--bank) 40%,var(--ln))}
+html[data-skin=outline] .t{background:transparent!important}
+
+/* --- Amplo: mais respiro, centralizado, números maiores --- */
+html[data-skin=wide] main{max-width:1500px;margin-inline:auto;padding:22px 34px 60px!important}
+html[data-skin=wide] header.top{max-width:1500px;margin-inline:auto;padding:18px 34px!important}
+html[data-skin=wide] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card){border-radius:18px!important}
+html[data-skin=wide] main .cards{gap:16px!important;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+html[data-skin=wide] main .grid{gap:18px!important}
+html[data-skin=wide] .card{padding:16px 18px!important}
+html[data-skin=wide] .card b{font-size:22px}
+html[data-skin=wide] .box{padding:18px 20px!important}
+html[data-skin=wide] .ph .ic{width:52px!important;height:52px!important;font-size:26px!important;border-radius:16px!important}
+html[data-skin=wide] .ph h2{font-size:26px!important}
+html[data-skin=wide] .t{min-height:84px!important;padding:11px 13px!important}
+html[data-skin=wide] #ops{gap:18px!important}
+html[data-skin=wide] #ops .mh{border-radius:16px!important}
+
+/* ============ 15. Formato e bloom dos efeitos do ponteiro/clique ============ */
+html[data-ef~=ring] #ring{border-radius:var(--ring-rad,50%)!important;rotate:var(--ring-rot,0deg);filter:drop-shadow(0 0 calc(var(--ring-bloom,0) * 1.6px) var(--ring-col,var(--fxg)))}
+html[data-ef~=cursorDot] #cursorDot{border-radius:var(--cursorDot-rad,50%)!important;rotate:var(--cursorDot-rot,0deg);filter:drop-shadow(0 0 calc(var(--cursorDot-bloom,0) * 1.6px) var(--cursorDot-col,var(--fxg)))}
+html[data-ef~=cursorPulse] #cursorPulse{border-radius:var(--cursorPulse-rad,50%)!important;rotate:var(--cursorPulse-rot,0deg);filter:drop-shadow(0 0 calc(var(--cursorPulse-bloom,0) * 1.6px) var(--cursorPulse-col,var(--fxg)))}
+html[data-ef~=cursorOrbit] #cursorOrbit b{border-radius:var(--cursorOrbit-rad,50%)!important;rotate:var(--cursorOrbit-rot,0deg);filter:drop-shadow(0 0 calc(var(--cursorOrbit-bloom,0) * 1.6px) var(--cursorOrbit-col,var(--fxg)))}
+.click-fx{border-radius:var(--clickRings-rad,50%)!important;rotate:var(--clickRings-rot,0deg);filter:drop-shadow(0 0 calc(var(--clickRings-bloom,0) * 1.6px) var(--clickRings-col,var(--ok)))}
+
+/* ============ 16. Bancas de exemplo ============ */
+#t-cfg .wide-box{grid-column:1/-1}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.ex-sub{display:contents}
+.ex-card{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;min-height:64px}
+.ex-card i{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;font-style:normal;font-size:18px;background:color-mix(in srgb,var(--bank) 18%,var(--pn))}
+.ex-card b{font-size:13px}
+.ex-card small{color:var(--mut);font-size:11.5px}
+.ex-card.armed,.ex-card[data-a]{border-color:var(--date)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--date) 40%,transparent)!important}
+.ex-card.armed small::before{content:"Clique de novo para carregar · ";color:var(--date)}
+.ex-reset{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+
+/* ============ 17. Geometria: tudo centralizado e alinhado ============ */
+:is(.x,.mini,.trash,.info-button,.bank-pencil,.summary-bank-pencil,.final-confirm-btn,.rt-move .x,.mb){display:inline-grid;place-items:center;line-height:1;text-align:center}
+.top{align-items:center}
+.top .page-tools{display:flex;align-items:center;gap:6px}
+.top .page-tools button,#games>button,#gform button{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.1}
+.bar{align-items:center}
+.bar>button,.bar>select,.bar>label{min-height:34px}
+.bar>button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#cfgNav button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.card>span,.card>b,.card>small{text-align:left}
+.ph{align-items:center}
+.ph .ic{display:grid!important;place-items:center!important;line-height:1}
+.cat{display:flex;align-items:center}
+#tabs button[data-t] i{display:grid;place-items:center;line-height:1;font-style:normal}
+.op .sm{align-items:center}
+.badge{display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
+.chev{display:inline-grid;place-items:center;line-height:1}
+
+/* ============ 18. Desempenho: abas inativas "congeladas" ============
+   Antes as abas escondidas usavam display:none: ao voltar para Operações com centenas de operações o
+   navegador recalculava TUDO (travava até ~0,7 s no meio da animação de troca). Agora a aba escondida fica
+   congelada com content-visibility:hidden — não desenha, não anima, não ocupa espaço, não recebe foco —
+   mas guarda o layout pronto, então voltar a ela é instantâneo. */
+/* v51: sem pointer-events:none aqui — é propriedade HERDADA, então esconder/mostrar a aba obrigava o navegador a
+   recalcular o visual de TODOS os elementos dela (5–10 ms por troca). O content-visibility:hidden já impede cliques. */
+html main>section[hidden]{display:block!important;content-visibility:hidden;contain-intrinsic-size:0 0}
+/* Operações fora da tela não são desenhadas nem animadas (o tamanho é lembrado) */
+#ops .op{content-visibility:auto;contain-intrinsic-size:auto 72px}
+
+
+/* ============ 19. Botões iguais em todas as abas ============
+   Antes só os botões soltos nas barras flutuavam e, ao passar o mouse, a flutuação era trocada pelo
+   balanço (o botão "pulava"); dentro de painéis (Personalizar, Metas, Diário...) não flutuavam.
+   Agora todo botão de ação segue a mesma configuração e, no hover, flutuar + balançar acontecem JUNTOS. */
+html[data-ef~=btnFloat] :is(main,header.top) button:not(.x):not(.mini):not(.trash):not(.info-button):not(.mb):not(.chev):not(#cfgNav button):not(.op button):not(.ex-card):not(.rep-day):not(.pfx-test):not(.layout-grip):not([data-efx]):not(.rt-move button):not(.bank-pencil):not(.summary-bank-pencil):not(.final-confirm-btn):not(dialog button){animation:btnFly calc(32s/var(--btnFloat-sp,5)) ease-in-out infinite;animation-delay:-1.4s}
+html[data-ef~=btnFloat][data-ef~=btnWiggle] :is(main,header.top) button:not(.x):not(.mini):not(.trash):not(.info-button):not(.mb):not(.chev):not(#cfgNav button):not(.op button):not(.ex-card):not(.rep-day):not(.pfx-test):not(.layout-grip):not([data-efx]):not(.rt-move button):not(.bank-pencil):not(.summary-bank-pencil):not(.final-confirm-btn):not(dialog button):hover{animation:btnFly calc(32s/var(--btnFloat-sp,5)) ease-in-out infinite,btnWig calc(5s/var(--btnWiggle-sp,5)) ease;animation-delay:-1.4s,0s}
+html[data-anim=off] :is(main,header.top) button{animation:none!important}
+#ops .mg.lv3{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.ledger-more td{text-align:center!important;padding:10px!important}
+
+/* ============ 20. Quatro layouts compactos (cantos quase retos) ============ */
+html:is([data-skin=sheet],[data-skin=pro],[data-skin=slate],[data-skin=grid]) :is(button,select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea){border-radius:5px}
+html:is([data-skin=sheet],[data-skin=pro],[data-skin=slate],[data-skin=grid]) :is(.badge,.chips button,#games>button){border-radius:5px!important}
+html:is([data-skin=sheet],[data-skin=pro],[data-skin=slate],[data-skin=grid]) .pg,html:is([data-skin=sheet],[data-skin=pro],[data-skin=slate],[data-skin=grid]) .pg i{border-radius:3px!important}
+html:is([data-skin=sheet],[data-skin=pro],[data-skin=slate],[data-skin=grid]) dialog.site-dialog{border-radius:8px!important}
+
+/* --- Planilha: linhas finas, cabeçalhos com faixa, tudo denso como uma planilha --- */
+html[data-skin=sheet] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card,.wrap){border-radius:3px!important;box-shadow:none!important;border:1px solid var(--ln)!important}
+html[data-skin=sheet] .card{border-top:2px solid var(--bank)!important;padding:7px 10px!important}
+html[data-skin=sheet] .card b{font-variant-numeric:tabular-nums}
+html[data-skin=sheet] .t{border-radius:2px!important;padding:6px 8px!important;min-height:58px!important}
+html[data-skin=sheet] #ops .mh{border-radius:2px!important;padding:6px 10px!important}
+html[data-skin=sheet] #ops .mh.lv1{background:color-mix(in srgb,var(--bank) 22%,var(--pn))!important}
+html[data-skin=sheet] #ops .mh.lv2{background:color-mix(in srgb,var(--head-accent,var(--bank)) 13%,var(--pn))!important}
+html[data-skin=sheet] main .cards{gap:6px!important}
+html[data-skin=sheet] main .grid{gap:8px!important}
+html[data-skin=sheet] .box{padding:9px 11px!important}
+html[data-skin=sheet] .box h3{font-size:13px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
+
+/* --- Painel profissional: superfícies sóbrias, barra de destaque à esquerda, quinas de 6px --- */
+html[data-skin=pro] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card,.wrap){border-radius:6px!important;border:1px solid color-mix(in srgb,var(--ln) 85%,transparent)!important;box-shadow:0 1px 0 color-mix(in srgb,var(--tx) 4%,transparent) inset,0 6px 16px -12px rgba(0,0,0,.6)!important}
+html[data-skin=pro] .card{border-top:1px solid color-mix(in srgb,var(--ln) 85%,transparent)!important;border-left:3px solid var(--bank)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--bank) 7%,var(--pn)),var(--pn) 40%)!important}
+html[data-skin=pro] .card .pos~small,html[data-skin=pro] .card span{letter-spacing:.02em}
+html[data-skin=pro] #ops .mh{border-radius:5px!important}
+html[data-skin=pro] .t{border-radius:5px!important}
+html[data-skin=pro] .top{border-bottom:1px solid var(--ln)!important}
+html[data-skin=pro] .cat{letter-spacing:.12em}
+
+/* --- Ardósia: painéis planos levemente texturizados, cabeçalhos escuros, quinas de 5px --- */
+html[data-skin=slate] :is(.card,.box,.op,#rng,.goal-entry,.cfg-card,.wrap){border-radius:5px!important;border:1px solid color-mix(in srgb,var(--ln) 70%,transparent)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--pn) 96%,var(--tx) 4%),color-mix(in srgb,var(--pn) 96%,var(--bg) 4%))!important;box-shadow:none!important}
+html[data-skin=slate] .card{border-top:2px solid color-mix(in srgb,var(--win) 70%,transparent)!important}
+html[data-skin=slate] .box>h3{margin:-12px -14px 10px!important;padding:8px 14px!important;background:color-mix(in srgb,var(--bg) 55%,var(--pn));border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent);border-radius:5px 5px 0 0}
+html[data-skin=slate] #ops .mh{border-radius:4px!important}
+html[data-skin=slate] .t{border-radius:4px!important}
+html[data-skin=slate] main .cards{gap:8px!important}
+
+/* --- Grade: blocos encostados formando uma grade única, separados por linhas de 1px --- */
+html[data-skin=grid] main .cards{gap:0!important;padding:.5px}
+html[data-skin=grid] main .cards>.card{border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;outline:1px solid var(--ln);outline-offset:-.5px}
+html[data-skin=grid] main .cards>.card{border-top:0!important;background:var(--pn)!important}
+html[data-skin=grid] main .cards>.card>span{text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+html[data-skin=grid] :is(.box,.op,#rng,.goal-entry,.cfg-card,.wrap){border-radius:3px!important;box-shadow:none!important}
+html[data-skin=grid] #ops .mh{border-radius:2px!important}
+html[data-skin=grid] .t{border-radius:2px!important}
+html[data-skin=grid] main .grid{gap:8px!important}
+
+/* ============ 21. v27: seis layouts retos + temas de cantos retos ============
+   Layouts: Chanfrado, Extrato, Mosaico, Cockpit, Mesa e Placar (data-skin), cada um sobre a estrutura de um
+   layout existente. Temas com geo:'sharp' (data-theme-geo) deixam os cantos retos nos layouts sem acabamento
+   próprio. "Arredondamento" em Layout avançado (data-ux-radius) continua tendo a palavra final. */
+/* comum: controles, etiquetas, quadros e diálogos com quinas de 2 a 4 px */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) :is(button,select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea){border-radius:3px}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(.badge,.chips button,#games>button){border-radius:3px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) :is(.pg,.pg i){border-radius:2px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) dialog.site-dialog{border-radius:4px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) .ph .ic{border-radius:4px}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(.card,.box,.op,.goal-entry,.cfg-card,.wrap,.mh,.cd,.rep-day,[id=rng]){border-radius:4px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) .rt-list>li{border-radius:3px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) .t{border-radius:2px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) #t-ops>.bar{border-radius:4px!important}
+/* menu: os estilos "Suaves" e "Pílulas" (os padrões) acompanham as quinas retas; os outros estilos de botão continuam como você escolheu */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):is([data-nav-buttons=soft],[data-nav-buttons=pill]) #tabs button[data-t]{border-radius:4px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))) #tabs .nav-cat cat-ic{border-radius:3px}
+/* números alinhados em todos os novos layouts (colunas de valores não "dançam") */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar]) :is(.card b,.t b,.mh,td){font-variant-numeric:tabular-nums}
+
+/* --- Chanfrado: quinas cortadas na diagonal, alternadas (como uma ficha recortada) --- */
+html[data-skin=chanfro]:not([data-ux-radius]) :is(.card,.box,.op,.goal-entry,.cfg-card,.wrap,.mh,[id=rng]){border-radius:0 12px 0 12px!important;corner-shape:bevel}
+html[data-skin=chanfro]:not([data-ux-radius]) .t{border-radius:0 7px 0 7px!important;corner-shape:bevel}
+html[data-skin=chanfro] :is(button:not(.info-button):not(.mini):not(#tabs button),select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea){border-radius:0 6px 0 6px;corner-shape:bevel}
+html[data-skin=chanfro]:not([data-ux-radius]) :is(.badge,.chips button,#games>button){border-radius:0 6px 0 6px!important;corner-shape:bevel}
+html[data-skin=chanfro] .ph .ic{border-radius:0 12px 0 12px;corner-shape:bevel}
+html[data-skin=chanfro] #tabs .nav-cat cat-ic{border-radius:0 5px 0 5px;corner-shape:bevel}
+html[data-skin=chanfro] .card{border-top-width:2px!important}
+html[data-skin=chanfro] .box{box-shadow:none!important}
+html[data-skin=chanfro] .box>h3{padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent)}
+/* navegadores sem corner-shape: quinas retas de 3 px em vez do corte */
+@supports not (corner-shape:bevel){
+ html[data-skin=chanfro]:not([data-ux-radius]) :is(.card,.box,.op,.goal-entry,.cfg-card,.wrap,.mh,.t,[id=rng]){border-radius:3px!important}
+ html[data-skin=chanfro] :is(button:not(.info-button):not(.mini):not(#tabs button),select,input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,.ph .ic){border-radius:3px}
+ html[data-skin=chanfro]:not([data-ux-radius]) :is(.badge,.chips button,#games>button){border-radius:3px!important}
+}
+
+/* --- Extrato: indicadores em linhas de extrato (nome à esquerda, valor à direita), linhas tracejadas --- */
+html[data-skin=extrato] main .cards{gap:0 26px!important;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));padding:4px 14px;background:var(--pn);border:1px solid var(--ln);border-radius:3px}
+html[data-skin=extrato] main .cards>.card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:12px;background:transparent!important;border:0!important;border-bottom:1px dashed color-mix(in srgb,var(--ln) 90%,var(--mut))!important;border-radius:0!important;box-shadow:none!important;padding:10px 0!important}
+html[data-skin=extrato] main .cards>.card>span{grid-column:1;grid-row:1;color:var(--mut)}
+html[data-skin=extrato] main .cards>.card>b{grid-column:2;grid-row:1;text-align:right;font-size:17px}
+html[data-skin=extrato] main .cards>.card>small{grid-column:1/-1;grid-row:2;margin-top:2px}
+html[data-skin=extrato] main .cards>.card{min-height:0!important}
+html[data-skin=extrato] main .cards>.card>.summary-bank-head{grid-column:1;grid-row:1}
+html[data-skin=extrato] main .cards>.card>.summary-bank-editor{grid-column:1/-1;grid-row:2}
+html[data-skin=extrato] main .cards>.card>:is(button,.mini){grid-column:2;grid-row:2;justify-self:end;position:static!important}
+html[data-skin=extrato] main .box{box-shadow:none!important;border-radius:3px!important}
+html[data-skin=extrato] main .box>h3{padding-bottom:9px;margin-bottom:12px;border-bottom:1px dashed var(--ln)}
+html[data-skin=extrato]:not([data-ux-radius]) #ops .mh{border-radius:2px!important}
+html[data-skin=extrato] #ops .mh{border-left-width:2px!important;background:transparent!important;border-top:0!important;border-right:0!important;border-bottom:1px dashed var(--ln)!important}
+html[data-skin=extrato] #ops .mh.lv1{background:color-mix(in srgb,var(--pn) 70%,transparent)!important;border:1px solid var(--ln)!important;border-left:3px solid var(--head-accent,var(--date))!important}
+html[data-skin=extrato] .t{background:transparent!important;border-top-width:2px!important}
+
+/* --- Mosaico: blocos encostados com 3 px de respiro, sem bordas; cada indicador numa tonalidade --- */
+html[data-skin=mosaico] main .cards{gap:3px!important}
+html[data-skin=mosaico] main .grid{gap:3px!important}
+html[data-skin=mosaico] main .cards>.card{border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 14px!important;background:color-mix(in srgb,var(--bank) 8%,var(--pn))!important}
+html[data-skin=mosaico] main .cards>.card:nth-child(4n+2){background:color-mix(in srgb,var(--win) 10%,var(--pn))!important}
+html[data-skin=mosaico] main .cards>.card:nth-child(4n+3){background:color-mix(in srgb,var(--ok) 9%,var(--pn))!important}
+html[data-skin=mosaico] main .cards>.card:nth-child(4n){background:color-mix(in srgb,var(--date) 9%,var(--pn))!important}
+html[data-skin=mosaico] main .cards>.card b{font-size:20px}
+html[data-skin=mosaico]:not([data-ux-radius]) main :is(.cards,.grid){border-radius:4px;overflow:clip}
+html[data-skin=mosaico] main .grid>.box{border:0!important;border-radius:0!important;box-shadow:none!important;margin-bottom:0}
+html[data-skin=mosaico] main .box>h3{margin:-12px -14px 12px!important;padding:9px 14px!important;background:color-mix(in srgb,var(--tx) 5%,var(--pn))}
+html[data-skin=mosaico] #ops .mh{border:0!important;border-left:4px solid var(--head-accent,var(--date))!important;margin-bottom:3px}
+html[data-skin=mosaico]:not([data-ux-radius]) #ops .mh{border-radius:0!important}
+html[data-skin=mosaico] .t{border:0!important;border-top:3px solid var(--tc)!important}
+
+/* --- Cockpit: o mais denso; a faixa de cada indicador acende verde/vermelho conforme o valor --- */
+html[data-skin=cockpit] main{font-size:13px}
+html[data-skin=cockpit] main .cards{gap:5px!important;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+html[data-skin=cockpit] main .grid{gap:6px!important}
+html[data-skin=cockpit] main .card{padding:6px 9px!important;border-top:2px solid var(--ln)!important;box-shadow:none!important}
+html[data-skin=cockpit] main .card:has(>b.pos){border-top-color:var(--ok)!important}
+html[data-skin=cockpit] main .card:has(>b.neg){border-top-color:var(--loss)!important}
+html[data-skin=cockpit] main .card>span{font-size:11px;color:var(--mut)}
+html[data-skin=cockpit] main .card>b{font-size:16px}
+html[data-skin=cockpit] main .card>small{font-size:10.5px}
+html[data-skin=cockpit] main .box{padding:8px 10px!important;margin-bottom:6px;box-shadow:none!important}
+html[data-skin=cockpit] main .box>h3{font-size:12.5px;margin-bottom:6px}
+html[data-skin=cockpit] .ph{margin-bottom:10px}
+html[data-skin=cockpit] .ph .ic{width:34px!important;height:34px!important;font-size:17px!important}
+html[data-skin=cockpit] .ph h2{font-size:19px}
+html[data-skin=cockpit] main h3.cat{margin-top:12px;margin-bottom:6px}
+html[data-skin=cockpit] #ops .mh{padding:5px 9px!important;margin-bottom:4px;border-left-width:3px!important}
+html[data-skin=cockpit] .t{padding:5px 7px!important;min-height:52px!important;border-top-width:2px!important}
+
+/* --- Mesa: moldura dupla, como as marcações de uma mesa de jogo; indicadores centralizados --- */
+html[data-skin=mesa] main :is(.card,.box){border:1px solid color-mix(in srgb,var(--date) 30%,var(--ln))!important;box-shadow:inset 0 0 0 3px var(--pn),inset 0 0 0 4px color-mix(in srgb,var(--ln) 80%,transparent)!important}
+html[data-skin=mesa] main .card{align-items:center;text-align:center;padding:14px 12px!important;background:radial-gradient(90% 120% at 50% 0%,color-mix(in srgb,var(--bank) 9%,var(--pn)),var(--pn))!important}
+html[data-skin=mesa] main .card>b{font-size:20px;transform-origin:center}
+html[data-skin=mesa] main .card>:is(button,.mini){top:8px;right:8px}
+html[data-skin=mesa] main .box{padding:14px 16px!important}
+html[data-skin=mesa] main .box>h3{text-align:center;justify-content:center}
+html[data-skin=mesa] main .box>h3::before{display:none!important}
+html[data-skin=mesa] #ops .mh{box-shadow:inset 0 0 0 2px var(--pn),inset 0 0 0 3px color-mix(in srgb,var(--ln) 70%,transparent)!important}
+
+/* --- Placar: os indicadores viram uma faixa única de placar, número grande em cima e nome embaixo --- */
+html[data-skin=placar] main .cards{--placar:color-mix(in srgb,var(--bg) 55%,var(--pn));gap:0!important;background:var(--placar);border:1px solid var(--ln);border-radius:3px;overflow:clip;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+/* divisórias: linhas internas de 1 px à esquerda, em cima e embaixo (a de baixo coincide com a de cima da linha seguinte e fecha a última linha incompleta); a margem de -1 px as leva para fora nas bordas externas, onde o recorte do contêiner as esconde */
+html[data-skin=placar] main .cards>.card{border:0!important;border-radius:0!important;box-shadow:inset 1px 0 0 var(--ln),inset 0 1px 0 var(--ln),inset 0 -1px 0 var(--ln)!important;margin:-1px 0 -1px -1px!important;background:var(--placar)!important;padding:13px 14px 11px!important;gap:2px}
+html[data-skin=placar] main .cards>.card>b{order:1;font-size:clamp(19px,1.5vw,24px);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+html[data-skin=placar] main .cards>.card>span{order:2;color:var(--mut);font-size:12px}
+html[data-skin=placar] main .cards>.card>small{order:3;font-size:11px}
+html[data-skin=placar] main .cards>.card>:is(button,.mini){order:4}
+html[data-skin=placar] main .cards>.card{min-height:0!important}
+html[data-skin=placar] main .cards>.card>.summary-bank-head{order:2}
+html[data-skin=placar] main .cards>.card>.summary-bank-editor{order:3}
+html[data-skin=placar] main .box{box-shadow:none!important;border-radius:3px!important;border-top:3px solid color-mix(in srgb,var(--bank) 75%,var(--ln))!important}
+html[data-skin=placar]:not([data-ux-radius]) #ops .mh{border-radius:2px!important}
+
+/* --- temas novos: textos sobre o verde de destaque e valores negativos na cor de perda do tema --- */
+html:is([data-theme=bacbo],[data-theme=pregao],[data-theme=musgo],[data-theme=contraste],[data-theme=livro],[data-theme=concreto]) :is(.neg,.s-minus){color:var(--loss)}
+html:is([data-theme=livro],[data-theme=concreto]) :is(.chips button.on,#rp button.on,.toast,.primary,.g-r,#add){color:#fff!important}
+/* menu: texto branco só onde a aba ativa tem fundo verde cheio; nos estilos com fundo só tingido, texto escuro do tema */
+html:is([data-theme=livro],[data-theme=concreto]):is([data-nav-buttons=soft],[data-nav-buttons=pill],[data-nav-buttons=square],[data-nav-buttons=gradient],:not([data-nav-buttons])) #tabs button[data-t].on{color:#fff!important}
+html:is([data-theme=livro],[data-theme=concreto]):is([data-nav-buttons=transparent],[data-nav-buttons=outline],[data-nav-buttons=neon],[data-nav-buttons=underline]) #tabs button[data-t].on{color:var(--tx)!important}
+html:is([data-theme=livro],[data-theme=concreto]) .rt-box::after{border-color:#fff}
+html[data-theme=contraste] :is(.card,.box,.mh,.t,button,select,input,textarea){border-color:var(--ln)}
+html[data-theme=contraste] :focus-visible{outline:2px solid #ffd400!important;outline-offset:2px}
+
+/* ---- 21b. v27 (auditoria): contraste, peças que ficaram arredondadas e cores fora da paleta ---- */
+/* cabeçalhos de tabela: nos temas escuros retos o fundo (--bank) é claro, então o texto usa o fundo do tema */
+html:is([data-theme=bacbo],[data-theme=pregao],[data-theme=musgo],[data-theme=contraste]) .st th{color:var(--bg)}
+/* linha "Total" dos relatórios: texto do tema sobre o tom claro nos temas claros retos */
+html:is([data-theme=bacbo],[data-theme=pregao],[data-theme=musgo],[data-theme=contraste],[data-theme=livro],[data-theme=concreto]) .rep-table tfoot th{color:var(--tx)}
+/* resultado de cada operação: verde/vermelho do tema (o tom calculado era pastel e ficava ilegível nos claros) */
+html[data-theme-geo=sharp] #ops .op .sm>b[data-k=spl].pos{color:var(--ok)!important;text-shadow:none!important}
+html[data-theme-geo=sharp] #ops .op .sm>b[data-k=spl].neg{color:var(--loss)!important;text-shadow:none!important}
+/* calendário: o calor do dia vai até 40% para o número e o valor continuarem legíveis */
+html[data-theme-geo=sharp] .cal .cd.up{background:color-mix(in srgb,var(--ok) min(var(--heat,40%),40%),var(--pn))!important}
+html[data-theme-geo=sharp] .cal .cd.down{background:color-mix(in srgb,var(--loss) min(var(--heat,40%),40%),var(--pn))!important}
+html[data-theme-geo=sharp] .cal .cd:is(.up,.down) small{color:var(--tx)}
+/* peças que ainda usavam cantos de 8 a 14 px nos contextos retos */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(.cfg-nav,.cfg-colors label,.theme-preview,.profile-standard-row,.motion-preview-actions,.particle-settings,.fx-group,.lan-settings-status,.lan-decisions>div,.sim-manual,.sim-note,.ftl .tl,.info-pop,.toast,#lan-status){border-radius:4px!important}
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) :is(.motion-preview-btn,.nav-scroll-btn){border-radius:3px!important}
+/* cores fixas que escapavam da paleta */
+html[data-theme-geo=sharp] .goal-mini .wk{color:var(--date)}
+html[data-theme-geo=sharp] input[type=range]{accent-color:var(--ok)}
+html[data-theme-geo=sharp] .ftl .tl>em{color:var(--tx);opacity:.8}
+html[data-theme-geo=sharp] #t-flow>.bar input[type=date]{background:var(--bg);border:1px solid var(--ln);color:var(--tx);padding:5px 8px}
+html[data-theme-geo=sharp]:not([data-ux-radius]) #t-flow>.bar input[type=date]{border-radius:3px}
+html[data-theme-geo=sharp] #lan-status{background:var(--pn);border-color:var(--ln);color:var(--tx)}
+html:is([data-theme=livro],[data-theme=concreto]) #cfgNav [aria-selected=true]{color:var(--tx)}
+/* Alto contraste: bordas visíveis sem apagar o destaque dos botões ativos */
+html[data-theme=contraste] :is(.chips button.on,#rp button.on){border-color:var(--ok)}
+/* extrato e linha do tempo do caixa: véu do painel por cima do tom de "Cores por valor" (a ordem de intensidade continua a mesma, mas o texto fica legível) */
+html[data-theme-geo=sharp] :is(#fledger .ledger-row,.ftl .tl){background-image:linear-gradient(color-mix(in srgb,var(--pn) 50%,transparent),color-mix(in srgb,var(--pn) 50%,transparent))!important}
+/* totais no cabeçalho dos meses (fundo tingido) nos temas claros retos */
+html:is([data-theme=livro],[data-theme=concreto]) .mh .mst .pos{color:color-mix(in srgb,var(--ok) 78%,var(--tx))}
+html:is([data-theme=livro],[data-theme=concreto]) .mh .mst .neg{color:color-mix(in srgb,var(--loss) 78%,var(--tx))}
+/* selos de meta no calendário */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar],:where([data-theme-geo=sharp]:not([data-skin]))):not([data-ux-radius]) .goal-mini i{border-radius:3px}
+/* com "Arredondamento" ligado, as etiquetas e os jogos seguem o valor escolhido (a regra de pílula dos layouts arredondados não vale aqui) */
+html:is([data-skin=chanfro],[data-skin=extrato],[data-skin=mosaico],[data-skin=cockpit],[data-skin=mesa],[data-skin=placar])[data-ux-radius] :is(.badge,.chips button,#games>button){border-radius:calc(var(--ux-radius)*.6)!important;corner-shape:round}
