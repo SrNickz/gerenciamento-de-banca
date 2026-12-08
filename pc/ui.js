@@ -924,7 +924,7 @@ const item=(spec,c,x,y,w,r,d)=>{const sp=sprOf(spec);
  return `<i class="o53 ${k}" style="left:${x}%;top:${y}%;width:${w}%;--r:${r}deg;--d:${d}s"><span class="fx53"><img src="${src(spec,c)}" alt="" decoding="async" draggable="false">${sh}</span></i>`};
 function scene(t,col){const c=hex(col.cat),list=S[t]||S.cfg;return `<span class="st53">${list.map(o=>item(o[0],c,o[1],o[2],o[3],o[4],o[5])).join('')}</span>`}
 function empty(col){const c=hex(col.cat);return `<img src="${src('chip:red,heart',c)}" alt="" style="width:46px;height:auto;display:block">`}
-return {scene,empty,src:(s,c)=>src(s,hex(c||"#51c6a2")),anim:v=>{AN=v?1:0}};
+return {scene,empty,src:(s,c)=>src(s,hex(c||"#51c6a2")),anim:v=>{AN=v?1:0},spr:sp=>SPR[sp]||""};  // spr: tira de quadros 3D (tela de entrada da nuvem)
 })();
 
 
@@ -1086,7 +1086,9 @@ function measure(){if(!stage)return;const sr=stage.getBoundingClientRect();const
  items.forEach(it=>{const r=it.el.querySelector('.spr')?.getBoundingClientRect()||it.el.getBoundingClientRect();
   // o lugar do objeto sem a rotação do CSS: centro e largura
   const cx=(r.left+r.width/2-sr.left)*dpr,cy=(r.top+r.height/2-sr.top)*dpr,s=it.el.offsetWidth*dpr;it.rect=[cx-s/2,h-cy-s/2,s]})}
-function activeStage(){return document.querySelector('main>section:not([hidden]) .art53 .st53')}
+function activeStage(){ // v53cw: com a tela de entrada da nuvem aberta, as fichas/dados dela usam o mesmo desenho 3D
+ if(html.dataset.auth==='out'){const l=document.querySelector('#nvLogin .st53');if(l)return l}
+ return document.querySelector('main>section:not([hidden]) .art53 .st53')}
 /* ---------- desenho ---------- */
 let ACC=[.1,.7,.8],accT=0;
 function draw(t){if(!gl||!stage)return;if(t-accT>1){accT=t;try{const v=getComputedStyle(html).getPropertyValue('--win').trim()||'#00acc1',c=document.createElement('canvas').getContext('2d');c.fillStyle=v;const h=c.fillStyle;if(/^#[0-9a-f]{6}$/i.test(h)){const n=parseInt(h.slice(1),16);ACC=[n>>16&255,n>>8&255,n&255].map(x=>Math.pow(x/255,2.2))}}catch(e){}}

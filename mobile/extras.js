@@ -765,7 +765,10 @@ const NUMFX=(()=>{
  };
  const keyOf=el=>{
   const par=el.parentElement,root=el.closest('[id]'),op=el.closest('.op');
-  const k=el.dataset.k||'';
+  /* v53cw: os valores da operação (Banca, Stop Win, Stop Loss, Banca Final) ficam cada um numa caixinha com a mesma
+     posição (#0@1), então a chave dos quatro era IGUAL: com os stops em R$ um "contava" a partir do valor do outro e o
+     texto da v53cd regravava o final a cada quadro → os quatro brigavam sem parar (travava, números e brilho piscando). */
+  const k=el.dataset.k||(el.dataset.vv53?'vv53-'+el.dataset.vv53:'');
   let ex='';
   if(!k&&par){const lab=par.querySelector(':scope > span,:scope > small');ex=(lab?lab.textContent.trim().slice(0,24):'')+'#'+[...par.children].indexOf(el)+'@'+(par.parentElement?[...par.parentElement.children].indexOf(par):0)}
   return (root?root.id:'')+'|'+(op?op.dataset.id:'')+'|'+k+'|'+ex;
@@ -1031,7 +1034,9 @@ const NUMFX=(()=>{
    const b=prep(t);if(!b)return;const tile=b.closest('.t');
    const editing=t.dataset.f==='b'?!t.readOnly:tile.classList.contains('ed53');
    tile.classList.toggle('ed53',editing);
-   if(!editing){const s=show(t);if(b.textContent!==s)b.textContent=s;b.classList.toggle('mut53',t.dataset.f==='f'&&!String(t.value).trim())}
+   /* v53cw: se o número está contando até esse mesmo valor (Números contando), deixa a animação terminar em vez de
+      regravar o texto a cada quadro (a regravação reiniciava a contagem e o brilho sem parar). */
+   if(!editing){const s=show(t);if(b.textContent!==s&&!(b._nf&&b._final===s))b.textContent=s;b.classList.toggle('mut53',t.dataset.f==='f'&&!String(t.value).trim())}
   });
  }
  let raf=0;const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})};

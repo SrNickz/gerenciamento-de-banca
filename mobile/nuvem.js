@@ -643,11 +643,80 @@ html[data-mobile-app="1"] .mobile-masthead:has(#nvPerfil .nv-menu:not([hidden]))
 #nvCod .nv-chk{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;margin-bottom:12px;cursor:pointer}
 #nvCod .nv-go{width:100%;height:50px;border:0;border-radius:18px;font:inherit;font-size:16px;font-weight:700;color:#141414;cursor:pointer;background:linear-gradient(135deg,#ffd76a,#ff9a5a)}
 #nvCod .nv-go[disabled]{opacity:.45;cursor:not-allowed}
-#nvLogin .nv-cfg{margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(255,180,80,.12);font-size:12.5px;line-height:1.4}`;
+#nvLogin .nv-cfg{margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(255,180,80,.12);font-size:12.5px;line-height:1.4}
+/* ---------- v53cw: tela de entrada profissional — mesa escura, fichas/dados 3D do próprio site (gl53), cartão sóbrio ---------- */
+#nvLogin{padding:0;place-items:stretch;grid-template-columns:minmax(0,1.12fr) minmax(400px,.88fr);overflow:hidden;isolation:isolate;
+ background:radial-gradient(90% 80% at 28% 55%,#10261e 0%,#0b1512 45%,transparent 75%),linear-gradient(180deg,#0b0f15,#080b10)}
+#nvLogin::before{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;
+ background:radial-gradient(35% 30% at 30% 40%,rgba(255,214,140,.07),transparent 70%),radial-gradient(30% 28% at 70% 70%,rgba(80,140,255,.05),transparent 70%);
+ animation:nvLuz 38s ease-in-out infinite alternate}
+@keyframes nvLuz{0%{transform:translate(0,0)}50%{transform:translate(6%,-4%)}100%{transform:translate(-5%,5%)}}
+#nvLogin::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+ background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px);background-size:26px 26px;
+ -webkit-mask:linear-gradient(90deg,#000,transparent 60%);mask:linear-gradient(90deg,#000,transparent 60%)}
+#nvLogin .nv-hero{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:48px 5vw;min-height:0;
+ border-right:1px solid rgba(255,255,255,.05);animation:nvFadeH .9s ease both}
+@keyframes nvFadeH{from{opacity:0}to{opacity:1}}
+#nvLogin .nv-st3{position:relative;width:min(560px,40vw,62vh);aspect-ratio:1}
+#nvLogin .nv-st3::before{content:"";position:absolute;left:8%;right:8%;bottom:6%;height:22%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);filter:blur(6px)}
+#nvLogin .st53{position:absolute;inset:0;display:block}
+#nvLogin .st53>canvas.gl53{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
+#nvLogin .o53{position:absolute;display:block;aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--r,0deg))}
+#nvLogin .o53 .spr{position:absolute;inset:0;overflow:hidden}
+#nvLogin .o53 .spr>img{display:block;height:100%;width:auto;max-width:none;transform:translate3d(0,0,0);animation:s3dflip 9s step-end var(--d,0s) infinite}
+#nvLogin .o53.die .spr>img{animation-name:s3droll;animation-duration:11s}
+#nvLogin .o53::after{content:"";position:absolute;left:18%;right:18%;bottom:-5%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.18) 60%,transparent);filter:blur(1.5px);z-index:-1}
+#nvLogin .st53:has(>canvas.gl53) .spr{visibility:hidden}
+#nvLogin .st53:not(:has(>canvas.gl53)) .o53{animation:nvBob 6.5s ease-in-out var(--d,0s) infinite}
+@keyframes nvBob{0%,100%{translate:0 0}50%{translate:0 -3%}}
+#nvLogin .nv-brand{max-width:460px;text-align:center}
+#nvLogin .nv-brand strong{display:block;font-size:clamp(24px,2.3vw,34px);font-weight:700;letter-spacing:-.4px;line-height:1.15;color:#f3f5f8}
+#nvLogin .nv-brand span{display:block;margin-top:10px;font-size:14.5px;line-height:1.5;color:rgba(232,238,246,.58)}
+#nvLogin .nv-side{display:grid;place-items:center;padding:32px 24px;min-height:0;overflow:auto;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
+#nvLogin .nv-card{width:min(390px,100%);padding:34px 30px 26px;border-radius:24px;background:rgba(17,22,31,.9);border:1px solid rgba(255,255,255,.08);
+ box-shadow:0 30px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:none;-webkit-backdrop-filter:none;animation:nvCard .7s cubic-bezier(.16,1,.3,1) .1s backwards}
+@keyframes nvCard{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#nvLogin .nv-top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+#nvLogin .nv-top .nv-logo{width:44px;height:44px;margin:0;border-radius:12px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4));animation:none}
+#nvLogin .nv-top h1:not(#k1){margin:0;text-align:left;font-size:17px;font-weight:700;letter-spacing:0;color:#f3f5f8;background:none;-webkit-text-fill-color:currentColor}
+#nvLogin .nv-top .nv-sub{margin:2px 0 0;text-align:left;font-size:13px;opacity:.6}
+#nvLogin .nv-rec-txt{text-align:left!important;margin:-6px 0 16px!important}
+#nvLogin label{margin:0 0 12px}
+#nvLogin input{height:50px;border-radius:14px;background:#0c1017;border:1px solid #242b38;font-size:15.5px;transition:border-color .2s,box-shadow .25s,background .2s}
+#nvLogin input:hover{border-color:#2f3848}
+#nvLogin input:focus{border-color:#c9a24e;box-shadow:0 0 0 3px rgba(201,162,78,.16);background:#0d121a}
+#nvLogin .nv-f>i{opacity:.55;transition:opacity .2s}#nvLogin .nv-f:focus-within>i{opacity:.95}
+#nvLogin .nv-go{position:relative;height:50px;margin-top:8px;border-radius:14px;font-size:15.5px;font-weight:700;letter-spacing:.2px;color:#1b1408;
+ background:linear-gradient(180deg,#ecc66d,#d3a245);box-shadow:0 10px 24px rgba(211,162,69,.22),inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s,transform .15s,box-shadow .25s}
+#nvLogin .nv-go:hover{filter:brightness(1.05);box-shadow:0 14px 30px rgba(211,162,69,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+#nvLogin .nv-go:active{transform:translateY(1px)}
+#nvLogin .nv-go[disabled]{color:transparent;opacity:1}
+#nvLogin .nv-go[disabled]::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2.5px solid rgba(27,20,8,.25);border-top-color:#1b1408;animation:nvGira .7s linear infinite}
+@keyframes nvGira{to{transform:rotate(360deg)}}
+#nvLogin .nv-err{margin:10px 0 0;min-height:18px}
+#nvLogin .nv-vis{height:46px;margin-top:6px;border-radius:14px;border-color:#262e3b;background:transparent;font-weight:600}
+#nvLogin .nv-vis:hover{background:rgba(255,255,255,.04);border-color:#323b4b;transform:none}
+#nvLogin .nv-swap{color:#d9b45e;font-weight:600}
+#nvLogin :is(.nv-vis,.nv-swap,.nv-forgot,.nv-eye):not(#k1):not(#k2){box-shadow:none!important;outline:none;filter:none!important;animation:none}
+#nvLogin :is(.nv-vis,.nv-swap,.nv-forgot):focus-visible{outline:2px solid rgba(217,180,94,.6)!important;outline-offset:2px}
+#nvLogin .nv-foot{margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);text-align:center;font-size:11.5px;opacity:.45}
+@media (max-width:900px){
+ #nvLogin{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto;background:radial-gradient(120% 60% at 50% 18%,#10261e 0%,#0b1512 45%,transparent 80%),linear-gradient(180deg,#0b0f15,#080b10)}
+ #nvLogin::after{-webkit-mask:linear-gradient(180deg,#000,transparent 40%);mask:linear-gradient(180deg,#000,transparent 40%)}
+ #nvLogin .nv-hero{padding:22px 20px 0;gap:6px;border-right:0}
+ #nvLogin .nv-st3{width:min(260px,66vw,27vh)}
+ #nvLogin .nv-brand{display:none}
+ #nvLogin .nv-side{place-items:start center;padding:18px 16px 28px}
+ #nvLogin .nv-card{padding:26px 20px 20px;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){#nvLogin::before,#nvLogin .o53,#nvLogin .o53 .spr>img{animation:none!important}}
+`;
 document.head.append(css);
 const L=document.createElement('div');L.id='nvLogin';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');L.setAttribute('aria-label','Entrar');
-L.innerHTML=`<form class="nv-card" novalidate autocomplete="on">
-<img class="nv-logo" src="icon-192.png" alt="" aria-hidden="true"><h1></h1><p class="nv-sub">Entre para ver a sua banca</p><p class="nv-rec-txt">Use o código de recuperação que você guardou ao criar a conta.</p>
+L.innerHTML=`<div class="nv-hero" aria-hidden="true"><div class="nv-st3"><span class="st53"></span></div>
+<div class="nv-brand"><strong>Sua banca, sob controle.</strong><span>Operações, metas e evolução em um só lugar, sincronizadas em todos os seus aparelhos.</span></div></div>
+<div class="nv-side"><form class="nv-card" novalidate autocomplete="on">
+<div class="nv-top"><img class="nv-logo" src="icon-192.png" alt="" aria-hidden="true"><div><h1></h1><p class="nv-sub">Entre para ver a sua banca</p></div></div><p class="nv-rec-txt">Use o código de recuperação que você guardou ao criar a conta.</p>
 <label><span class="nv-f"><i>👤</i><input name="username" id="nvUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Usuário" required></span></label>
 <label><span class="nv-f"><i>🔒</i><input name="password" id="nvPass" type="password" autocomplete="current-password" placeholder="Senha" required><button type="button" class="nv-eye" aria-label="Mostrar senha">👁</button></span></label>
 <label class="nv-only-rec"><span class="nv-f"><i>🗝️</i><input id="nvCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código de recuperação"></span></label>
@@ -657,9 +726,23 @@ L.innerHTML=`<form class="nv-card" novalidate autocomplete="on">
 <button type="button" class="nv-vis" hidden>👀 Entrar como visitante <small>· sem conta</small></button>
 <button type="button" class="nv-swap" hidden>Criar conta</button>
 <button type="button" class="nv-forgot" hidden>Esqueci a senha</button>
-</form>`;
+<p class="nv-foot">🔒 Seus dados só são vistos por você</p>
+</form></div>`;
 L.querySelector('h1').textContent=C.nome||'Controle de Banca';
 document.body.append(L);
+
+/* v53cw: fichas, moeda e dados da tela de entrada — os mesmos objetos 3D do site (WebGL do gl53; sem placa de vídeo, a tira de quadros pronta) */
+(()=>{
+ const st=L.querySelector('.st53');
+ const A=window.ART53||(typeof ART53!=='undefined'?ART53:null),img=sp=>{const b=A&&A.spr?A.spr(sp):'';return b?`<img src="data:image/webp;base64,${b}" alt="" decoding="async" draggable="false">`:''};
+ const OBJ=MOBILE||matchMedia('(max-width:900px)').matches
+  ?[['chip_red',40,46,40,-8,0],['chip_black',74,34,27,10,-2.6],['die_ivory',76,74,22,12,-1.2],['coin',20,24,18,6,-4],['chip_gold',22,76,24,-5,-5.5]]
+  :[['chip_red',40,44,32,-8,0],['chip_black',72,28,23,10,-2.6],['chip_gold',66,68,26,-4,-5.2],['die_ivory',20,70,17,12,-1.2],['die_red',84,54,13,-14,-3.8],['coin',18,26,14,6,-4.4]];
+ st.innerHTML=OBJ.map(([sp,x,y,w,r,d])=>`<i class="o53 s3d ${sp.split('_')[0]}" data-g="${sp}" style="left:${x}%;top:${y}%;width:${w}%;--r:${r}deg;--d:${d}s"><span class="spr">${img(sp)}</span></i>`).join('');
+ const card=L.querySelector('.nv-card'),er=L.querySelector('.nv-err');
+ new MutationObserver(()=>{if(er.textContent&&card.animate)card.animate([{translate:'0 0'},{translate:'-6px 0'},{translate:'5px 0'},{translate:'-3px 0'},{translate:'0 0'}],{duration:380,easing:'ease-out'})}).observe(er,{childList:true,characterData:true,subtree:true});
+ try{if(window.ART53GL)ART53GL.refresh();else if(typeof ART53GL!=='undefined')ART53GL.refresh()}catch(_){}
+})();
 const $u=L.querySelector('#nvUser'),$p=L.querySelector('#nvPass'),$p2=L.querySelector('#nvPass2'),$go=L.querySelector('.nv-go'),$err=L.querySelector('.nv-err'),$swap=L.querySelector('.nv-swap');
 if(!CFG_OK){const n=document.createElement('div');n.className='nv-cfg';n.textContent='⚙ Falta configurar a nuvem: preencha url e chave no config da nuvem e gere o site de novo.';L.querySelector('form').append(n)}
 let isNew=false,isRec=false;
