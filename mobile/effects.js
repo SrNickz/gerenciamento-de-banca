@@ -546,3 +546,8 @@ function dlgSync(){const o=!!document.querySelector('dialog[open]');if(o===DLG_O
  document.documentElement.classList.toggle('k-dlg',o);
  if(!o&&!document.hidden&&(fxCfg().on||PFX.backCount()))fxKick()}
 new MutationObserver(dlgSync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+
+/* v53cy — tamanho de 1 pixel da tela em px do CSS (muda com o zoom e a escala do Windows): o CSS arredonda o
+   deslocamento dos botões (flutuar, ímã, afundar) para pixels inteiros, e o texto anda junto com a caixa, nítido. */
+(function(){let r=0;const d=document.documentElement;const set=()=>{const v=window.devicePixelRatio||1;if(v===r)return;r=v;d.style.setProperty('--dpx53',(1/v)+'px')};
+ set();addEventListener('resize',set,{passive:true})})();

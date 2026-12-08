@@ -2044,12 +2044,21 @@ html[data-mobile-app="1"] .wgrid>.wd[data-ht="t"]:not(#k1):not(#k2)>.ch{height:3
 html[data-mobile-app="1"] .wgrid>.wd[data-ht="x"]:not(#k1):not(#k2)>.ch{height:440px!important}
 }
 
-/* v53cy — BOTÕES com o texto preso à caixa (mesma receita dos cards: camada 3D desde o início).
-   No Windows (escala 125%, zoom ≠ 100%) o botão flutua/balança/afunda em frações de pixel: com camada comum (2D) o
-   navegador redesenha o texto e o encaixa no pixel inteiro, mas a borda e o fundo não — o texto "flutua" fora do lugar
-   dentro do botão. Com perspective() no próprio transform (invisível: o botão é plano) a camada vira 3D e o navegador só
-   move/gira a imagem pronta: texto, ícone, borda e fundo andam juntos. Nenhum efeito removido (flutuar, ímã, balançar,
-   afundar, brilho). Medido em 125%: texto x borda variava 0,84 px; agora 0,18 px.
-   Fora: botões de dentro dos quadradinhos da operação (o quadradinho inteiro já é a peça 3D) e a tela de entrada. */
-@layer banca-v53{html :is(main,header.top,dialog,#side) button:not(main .t button,#nvLogin button,.nv-av):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15){transform:perspective(5200px)!important}
-html[data-ef~=press] :is(main,header.top,dialog,#side) button:not(main .t button,#nvLogin button,.nv-av):active:not(:disabled):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15):not(#k16){transform:perspective(5200px) translateY(1px)!important}}
+/* v53cy (2ª versão) — BOTÕES: texto preso à caixa E nítido.
+   Causa: o botão flutua/balança em frações de pixel. Com escala 125% ou zoom ≠ 100%, o navegador encaixa as letras no
+   pixel inteiro da tela, mas a borda e o fundo não → o texto "flutuava" fora do lugar dentro do botão.
+   A 1ª tentativa (camada 3D, como nos cards) prendia o texto, mas em 125% deixava as letras borradas/pixeladas.
+   Agora o deslocamento do botão (flutuar, ímã e afundar) é arredondado para pixels INTEIROS da tela (--dpx53 = tamanho de
+   1 pixel da tela em px do CSS, gravado pelo effects.js; muda junto com o zoom): letras, borda e fundo andam juntos, sem
+   reamostrar o texto. A flutuação anima a variável --fy53 (mesma altura e velocidade de antes). Nenhum efeito removido. */
+@property --fy53{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes btnFly{0%,100%{--fy53:0px}50%{--fy53:calc(var(--btnFloat-pw,5)*-.25px - var(--btnFloat-sz,5)*.18px)}}
+@layer banca-v53{html :where(main,header.top,dialog) button:where(:not(.info-button,.ex-card,.rep-day,.layout-grip)):not(#side button,main .t button,#nvLogin button,.op .tm>button[data-tm]):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15){translate:round(nearest,var(--mgx,0px),var(--dpx53,.01px)) round(nearest,calc(var(--mgy,0px) + var(--fy53,0px)),var(--dpx53,.01px))!important}
+html[data-ef~=press] :where(main,header.top,dialog) button:where(:not(.info-button,.ex-card,.rep-day,.layout-grip)):not(#side button,main .t button,#nvLogin button,.op .tm>button[data-tm]):active:not(:disabled):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(#k15):not(#k16){transform:translateY(round(nearest,1px,var(--dpx53,.01px)))!important}}
+
+/* v53cz — "Números brilham lentamente": o brilho ligava/desligava de uma vez (a cor com currentColor não é interpolada
+   no filtro, então o navegador pulava de apagado para aceso na metade do caminho). Agora a animação muda só um número
+   (--ng53, 0 → 1 → 0) e o filtro é calculado a partir dele: fade contínuo, mesma força, tamanho e velocidade. */
+@property --ng53{syntax:'<number>';inherits:false;initial-value:0}
+@keyframes numGlow{0%,100%{--ng53:0}50%{--ng53:1}}
+html[data-anim=on][data-ef~=numberGlow] .card b{filter:brightness(calc(1 + var(--ng53) * var(--numberGlow-pw,5) * .028)) drop-shadow(0 0 calc(var(--ng53) * var(--numberGlow-sz,5) * .7px) color-mix(in srgb,currentColor calc(var(--ng53) * 45%),transparent))}
