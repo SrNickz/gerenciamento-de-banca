@@ -3,6 +3,8 @@
  * - Os dados ficam numa linha da tabela "bancas", que só o dono enxerga (RLS no banco).
  * - Mesma lógica de antes: online sincroniza sozinho; mudou dos dois lados, pede para você escolher.
  * - A aparência vai do PC/notebook para o celular (o celular não manda a dele).
+ * - Configurações (tema, layout, quadros, filtros, tudo que não é registro) ficam na conta, separadas por tipo de
+ *   aparelho (pc / mobile): limpar cookies ou sair e entrar de novo traz tudo de volta.
  * Gerado para pc\ e mobile\ por desenvolvimento_v53\nuvem\gerar_site.py — edite a cópia de lá. */
 (()=>{
 'use strict';
@@ -153,16 +155,77 @@ const lookFor=()=>{
  if(lookBase===null&&remoteLook===null)return cur;
  return remoteLook||undefined;
 };
-function followLook(){
- if(!MOBILE||!remoteLook||remoteLook.v!==1)return false;
- const s=sig(remoteLook);if(localStorage.getItem(LOOKA)===s)return false;
- const L=remoteLook;for(const k of Object.keys(L.set||{}))if(LOOK_SET.includes(k))S.set[k]=clone(L.set[k]);
+const applyLookKeys=L=>{
+ for(const k of Object.keys(L.set||{}))if(LOOK_SET.includes(k))S.set[k]=clone(L.set[k]);
  const u=S.set.ui&&typeof S.set.ui==='object'?S.set.ui:{},kp={};for(const k of LOOK_UI_SKIP)if(k in u)kp[k]=u[k];
  S.set.ui={...clone(L.ui||{}),...kp};
  if(Array.isArray(L.themes))S.themes=clone(L.themes);
+};
+function followLook(){
+ if(!MOBILE||!remoteLook||remoteLook.v!==1)return false;
+ const s=sig(remoteLook);if(localStorage.getItem(LOOKA)===s)return false;
+ applyLookKeys(remoteLook);
  try{save();flushSave()}catch(_){}
  try{localStorage.setItem(LOOKA,s)}catch(_){}
  setTimeout(()=>location.reload(),250);return true;
+}
+
+/* ---------- configurações ligadas à conta (v53cu) ----------
+ * Tudo do estado S que não é registro (S.set menos os limites, layouts, quadros, temas, filtros, simulador...)
+ * + preferências guardadas fora do S (calendário, comparar, calculadora, conquistas).
+ * Guardado em data.cfg = {pc:{...}, mobile:{...}}: PC e notebook dividem "pc"; o celular tem a dele.
+ * Aparelho limpo (cookies apagados / entrou de novo) → recebe a da conta e recarrega.
+ * Mudou aqui → vai para a conta. Mudou em outro aparelho do mesmo tipo e aqui não → aplica ao voltar para a aba. */
+const KIND=MOBILE?'mobile':'pc';
+const CFG_LS=['cal53','cmp53','qc53','ach53r','banca-wifi-indicador-v1'];
+const CFGB='banca-nuvem-config-base-v1',CFGR='banca-nuvem-config-remota-v1',CFGT='banca-nuvem-config-recarregou';
+const okCfg=c=>!!(c&&c.v===1&&c.S&&typeof c.S==='object'&&c.S.set&&typeof c.S.set==='object');
+const curCfg=()=>{
+ const s={};for(const k of Object.keys(S)){if(FIELDS.includes(k)||k==='plan')continue;
+  if(k==='set'){const o=clone(S.set);delete o.w;delete o.l;s.set=o}else s[k]=clone(S[k])}
+ const ls={};for(const k of CFG_LS){try{const v=localStorage.getItem(k);if(v!==null)ls[k]=v}catch(_){}}
+ return {v:1,S:s,ls};
+};
+let remoteCfg=getJSON(CFGR,null),cfgBase=localStorage.getItem(CFGB);
+const setRemoteCfg=c=>{remoteCfg=c&&typeof c==='object'&&!Array.isArray(c)?c:null;try{localStorage.setItem(CFGR,JSON.stringify(remoteCfg))}catch(_){}};
+const setCfgBase=v=>{cfgBase=v;try{localStorage.setItem(CFGB,v)}catch(_){}};
+const cfgFor=()=>{const cur=curCfg(),r=remoteCfg&&okCfg(remoteCfg[KIND])?remoteCfg[KIND]:null;
+ if(cfgBase===null)return r||cur;         // aparelho limpo: a da conta manda (aplicada em followCfg)
+ if(sig(cur)!==cfgBase)return cur;        // mudou aqui: vai para a conta
+ return r||cur;                           // não mudou aqui: mantém a da conta
+};
+const cfgAll=()=>{const o={};if(remoteCfg)for(const k of ['pc','mobile'])if(okCfg(remoteCfg[k]))o[k]=clone(remoteCfg[k]);o[KIND]=clone(cfgFor());return o};
+const recarregouAgora=()=>{try{return Date.now()-Number(sessionStorage.getItem(CFGT)||0)<30000}catch(_){return false}};
+const recarrega=msg=>{try{sessionStorage.setItem(CFGT,String(Date.now()))}catch(_){}
+ try{if(msg&&typeof toast==='function')toast(msg)}catch(_){}
+ setTimeout(()=>location.reload(),msg?650:250);return true};
+function followCfg(podeRecarregar){
+ const r=remoteCfg&&okCfg(remoteCfg[KIND])?remoteCfg[KIND]:null;
+ if(!r){ // conta ainda sem configurações deste tipo: no PC limpo, pelo menos a aparência da conta volta
+  if(!MOBILE&&cfgBase===null&&lookBase===null&&remoteLook&&remoteLook.v===1&&!(S.ops||[]).length&&!recarregouAgora()){
+   silentImport=true;try{applyLookKeys(remoteLook);save();flushSave()}catch(_){}finally{silentImport=false}
+   return recarrega('⚙ Aparência da sua conta aplicada');
+  }
+  return false;
+ }
+ const s=sig(r),cs=sig(curCfg());
+ if(cs===s){if(cfgBase!==s)setCfgBase(s);return false}
+ if(cfgBase!==null&&(cs!==cfgBase||!podeRecarregar))return false; // mudou aqui (vai para a conta) ou usando agora: aplica depois
+ if(recarregouAgora())return false;
+ try{localStorage.setItem('banca-nuvem-config-antes-v1',JSON.stringify({em:new Date().toISOString(),cfg:curCfg()}))}catch(_){} // cópia do que havia aqui
+ silentImport=true;
+ try{
+  for(const k of Object.keys(r.S)){
+   if(FIELDS.includes(k)||k==='plan')continue;
+   if(k==='set')S.set={...clone(r.S.set),w:S.set.w,l:S.set.l};else S[k]=clone(r.S[k]);
+  }
+  const ls=r.ls&&typeof r.ls==='object'?r.ls:{};
+  for(const k of CFG_LS){try{typeof ls[k]==='string'?localStorage.setItem(k,ls[k]):localStorage.removeItem(k)}catch(_){}}
+  if(MOBILE&&remoteLook&&remoteLook.v===1){applyLookKeys(remoteLook);try{localStorage.setItem(LOOKA,sig(remoteLook))}catch(_){}}
+  save();flushSave();
+ }catch(_){}finally{silentImport=false}
+ setCfgBase(s);
+ return recarrega('⚙ Configurações da sua conta aplicadas');
 }
 
 /* ---------- dados ---------- */
@@ -172,6 +235,7 @@ const extract=()=>{
  if(S.plan&&typeof PLAN0==='function'&&JSON.stringify(S.plan)!==JSON.stringify(PLAN0()))data.plan=clone(S.plan);
  const look=lookFor();if(look)data.look=clone(look);
  if(perfil)data.perfil=clone(perfil);
+ data.cfg=cfgAll();
  return data;
 };
 const hasRecords=d=>Boolean(d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.periodGoals?.length||
@@ -246,13 +310,14 @@ function applyLocal(d){
   if(d.limits){if(d.limits.w)S.set.w=clone(d.limits.w);if(d.limits.l)S.set.l=clone(d.limits.l)}
   if(d.plan&&typeof d.plan==='object'&&!Array.isArray(d.plan))S.plan=clone(d.plan);
   if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
-  if(d.look)setRemoteLook(d.look);setPerfil(d.perfil);
+  if(d.look)setRemoteLook(d.look);setPerfil(d.perfil);if(d.cfg)setRemoteCfg(d.cfg);
   all();save();flushSave();
  }finally{silentImport=false}
 }
 function markSynced(d,rev){
  base={hash:hash(d),revision:rev,offlineDirty:false};saveMeta();try{localStorage.setItem(BASED,JSON.stringify(d))}catch(_){}
  if(d.look)setRemoteLook(d.look);if(!MOBILE){lookBase=sig(curLook());try{localStorage.setItem(LOOKB,lookBase)}catch(_){}}
+ if(d.cfg)setRemoteCfg(d.cfg);setCfgBase(sig(curCfg()));
  pending=false;connected=true;remoteHash=base.hash;
  setStatus(auto?'sincronizado':'conectado (manual)','ok',`Revisão na nuvem: ${rev}. Dados deste aparelho salvos.`);
 }
@@ -268,8 +333,8 @@ function importState(data,rev){
   if(data.limits){if(data.limits.w)S.set.w=clone(data.limits.w);if(data.limits.l)S.set.l=clone(data.limits.l)}
   if(data.plan&&typeof data.plan==='object'&&!Array.isArray(data.plan))S.plan=clone(data.plan);
   if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
-  setRemoteLook(data.look);setPerfil(data.perfil);
-  all();save();flushSave();markSynced(extract(),rev);return true;
+  setRemoteLook(data.look);setPerfil(data.perfil);if(data.cfg)setRemoteCfg(data.cfg);
+  all();save();flushSave();markSynced(clone(data),rev);if(hash(extract())!==base.hash)queued=true;return true; // base = o que está na nuvem; o que só existe aqui (ex.: configurações deste tipo de aparelho) sobe em seguida
  }finally{silentImport=false}
 }
 const offline=()=>{
@@ -281,7 +346,7 @@ const offline=()=>{
 const review=reason=>{pending=true;setStatus('escolha qual versão manter','bad',reason||'Use Enviar ou Receber logo abaixo. Nada é substituído sem você escolher.')};
 const lostSession=()=>{connected=false;setStatus('entre de novo','bad','A sessão expirou. Entre com seu usuário e senha.');showLogin()};
 
-async function reconcile(){
+async function reconcile(modo){
  if(busy||!sess)return;
  busy=true;if(!lastLabel.startsWith('offline'))setStatus(connected?lastLabel:'conectando…',connected?'ok':'muted');
  try{
@@ -289,7 +354,9 @@ async function reconcile(){
   if(result.status===401){lostSession();return}
   if(result.status!==200)throw new Error('nuvem inacessível');
   connected=true;remoteHash=result.data?hash(result.data):'';
-  setRemoteLook(result.data?.look);if(followLook())return;
+  setRemoteLook(result.data?.look);
+  if(result.data){setRemoteCfg(result.data.cfg);if(followCfg(modo!=='tick'))return}
+  if(followLook())return;
   const local=extract(),localHash=hash(local);
   if(result.data===null){
    if(!auto){review('A nuvem está vazia. Use “Enviar este aparelho para a nuvem” para começar.');return}
@@ -322,9 +389,9 @@ async function reconcile(){
   if(response.status===409){queued=true;return} // outro aparelho gravou no meio: tenta de novo em seguida
   offline();
  }catch(e){if(!sess)lostSession();else offline()}
- finally{sending=false;busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'');if(queued){queued=false;setTimeout(reconcile,180)}}
+ finally{sending=false;busy=false;setStatus(lastLabel,connected?(pending?'bad':'ok'):'bad',controls.detail?.textContent||'');if(queued){queued=false;setTimeout(()=>reconcile('tick'),180)}}
 }
-function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(busy){queued=true;return}reconcile()},1200)}
+function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(busy){queued=true;return}reconcile('tick')},1200)}
 window.addEventListener('banca:save',()=>{
  if(silentImport||sending||!sess)return;
  if(base.hash&&hash(extract())===base.hash)return;
@@ -663,7 +730,7 @@ L.querySelector('form').addEventListener('submit',async e=>{
 /* ---------- início ---------- */
 if(!sess){if(visitante)entraVisitante();else{setStatus('entre na sua conta','bad');showLogin()}}
 else{setStatus('conectando…','muted');reconcile()}
-setInterval(()=>{if(!document.hidden&&sess&&!busy)reconcile()},6000);
+setInterval(()=>{if(!document.hidden&&sess&&!busy)reconcile('tick')},6000);
 window.addEventListener('focus',()=>{if(sess&&!busy)reconcile()});
 window.addEventListener('pageshow',()=>{if(sess&&!busy)reconcile()});
 window.addEventListener('online',()=>{if(sess)reconcile()});
