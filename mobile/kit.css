@@ -2054,3 +2054,16 @@ html[data-mobile-app="1"] .wgrid>.wd[data-ht="x"]:not(#k1):not(#k2)>.ch{height:4
    interpolada no filtro). Agora o filtro usa currentColor puro nas duas pontas: fade contínuo, e o navegador anima sozinho
    na placa de vídeo (a 1ª correção, com variável --ng53, redesenhava os números a cada quadro e pesava ~40% a mais). */
 @keyframes numGlow{0%,100%{filter:brightness(1) drop-shadow(0 0 0px currentColor)}50%{filter:brightness(calc(1 + var(--numberGlow-pw,5) * .028)) drop-shadow(0 0 calc(var(--numberGlow-sz,5) * .5px) currentColor)}}
+
+/* v53dc — "Botão cresce no hover" (Personalizar → Efeitos → Botões extra; ligado por padrão). O effects.js calcula o
+   quanto cresce (--bz53: ~6% em botões normais, menos nos largos) e o botão inteiro cresce do centro, texto junto,
+   numa peça só (scale da camada que o botão já tem). Ida suave (0,45 s, desacelerando) e volta pela regra da v53bz
+   (0,6 s, sem passar do ponto). Funciona junto com o balanço (agora liso), o ímã e o afundar. */
+@layer banca-v53{
+html[data-anim] :is(main,header.top,dialog,#side,#tabs) button:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(.nv-av):not(:disabled):is(:hover,.k-hov){
+ transition:background-color .25s ease,border-color .35s ease,color .25s ease,box-shadow .4s ease,filter .3s ease,transform .2s cubic-bezier(.2,.8,.3,1),scale .45s cubic-bezier(.22,1,.36,1),rotate .35s cubic-bezier(.2,.8,.3,1),translate .18s ease-out!important}
+}
+/* v53dc: o tamanho fica FORA da camada e sem !important (regra com !important = o Chrome não anima na placa de vídeo).
+   A 1ª regra anula o crescer antigo do style.css (btnGrow) nos botões com hover estável; a 2ª aplica o novo. */
+html[data-anim] :is(main,header.top,dialog) button:is(:hover,.k-hov):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14){scale:1}
+html[data-anim=on][data-ef~=btnZoom] :is(main,header.top,dialog) button.k-hov:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9):not(#k10):not(#k11):not(#k12):not(#k13):not(#k14):not(:disabled):not(#k15){scale:var(--bz53,1)}

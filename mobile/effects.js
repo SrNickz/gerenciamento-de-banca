@@ -23,6 +23,7 @@ const EFR=[['spot','Luz que segue o mouse','Mouse','pw,sz',{on:1,pw:1,sz:3}],['r
 ['clickCard','Pulso ao clicar em card','Cliques','pw,sz,sp',{}],
 ['btnGrow','Anel de luz no botão (hover)','Botões extra','pw,sz,sp',{}],
 ['btnWiggle','Botão balança no hover','Botões extra','pw,sz,sp',{}],
+['btnZoom','Botão cresce no hover','Botões extra','pw',{on:1}],
 ['btnBorder','Borda animada em botões','Botões extra','pw,sz,sp',{}],
 ['btnShadow','Sombra expansiva do botão','Botões extra','pw,sz,sp',{}],
 ['cardZoom','Contorno luminoso nos cards (hover)','Cards extra','pw,sz,sp',{}],
@@ -438,14 +439,26 @@ function khSet(b){
  KH=b;KHR=null;
  if(!b)return;
  const r=b.getBoundingClientRect();
- KHR={l:r.left-4,t:r.top-4,r:r.right+4,b:r.bottom+4,cx:r.left+r.width/2,cy:r.top+r.height/2,sx:scrollX,sy:scrollY};
+ /* v53dc: crescer o botão no hover — escala uniforme (texto cresce junto), menor em botões largos (máx. ~10 px a mais
+    de cada lado) e nada em botões que ficam dentro de um painel que corta a borda (.tm). A área do hover acompanha o
+    tamanho crescido, para o botão não "soltar" o mouse antes da borda que se vê. */
+ let gz=1;if(EF('btnZoom')&&!b.closest('.tm')){const pw=+EP('btnZoom','pw')||5;gz=1+Math.min(pw*.012,pw*2/Math.max(1,r.width));b.style.setProperty('--bz53',gz.toFixed(4))}else b.style.removeProperty('--bz53');
+ const gx=r.width*(gz-1)/2,gy=r.height*(gz-1)/2;
+ KHR={l:r.left-4-gx,t:r.top-4-gy,r:r.right+4+gx,b:r.bottom+4+gy,cx:r.left+r.width/2,cy:r.top+r.height/2,sx:scrollX,sy:scrollY};
  b.classList.add('k-hov');
  // v31: o balanço ganha uma classe própria que só sai quando a animação TERMINA. Antes ele dependia do
  // :hover e era cortado no meio ao tirar o mouse, e o botão "teleportava" de volta para o ângulo zero.
  if(EF('btnWiggle')&&document.documentElement.dataset.anim==='on'&&!REDUCED_MOTION.matches&&!(b.__wig&&b.__wig.playState==='running')&&b.animate&&b.offsetHeight<=46&&!b.closest('.tm')){   /* v53bp: botões grandes (ex.: Iniciar do cronômetro) não balançam — o canto girava e parecia cortado */
-  /* v53bh: balanço como animação SOMADA (só gira), sem mexer na animação de flutuar do botão — ela não reinicia mais */
-  try{const pw=+EP('btnWiggle','pw')||5,sz=+EP('btnWiggle','sz')||5,sp=+EP('btnWiggle','sp')||5,a=pw+sz*.2;
-   b.__wig=b.animate([{rotate:'0deg'},{rotate:-a+'deg',offset:.2},{rotate:a+'deg',offset:.5},{rotate:'0deg',offset:.8},{rotate:'0deg'}],{duration:5000/sp,easing:'ease',composite:'add'})}catch(_){}}
+  /* v53bh: balanço como animação SOMADA (só gira), sem mexer na animação de flutuar do botão — ela não reinicia mais.
+     v53dc: balanço refeito para ficar LISO. Antes eram 4 pontos com "ease" em cada trecho: o botão parava em cada ponta,
+     arrancava de novo e terminava com uma parada seca (parecia travado). Agora é uma oscilação amortecida contínua
+     (como um pêndulo que recebeu um toque): começa do zero sem tranco, faz ~1,5 vai-e-vem diminuindo e assenta em zero
+     com velocidade zero. 72 pontos com interpolação linear = curva lisa também a 180 Hz. Mais lento e um pouco menor.
+     Sem composite:'add' (só existia por causa da flutuação, que saiu): com 'add' o Chrome não manda a animação para a
+     placa de vídeo e ela rodava no processador, quadro a quadro, disputando com o resto da página (os trancos). */
+  try{const pw=+EP('btnWiggle','pw')||5,sz=+EP('btnWiggle','sz')||5,sp=+EP('btnWiggle','sp')||5,a=.8+pw*.45+sz*.15,N=72,K=[];
+   for(let i=0;i<=N;i++){const t=i/N,up=Math.min(1,t/.12),ramp=up*up*(3-2*up),v=a*Math.sin(2*Math.PI*1.5*t)*ramp*(1-t)*(1-t);K.push({rotate:v.toFixed(3)+'deg'})}
+   b.__wig=b.animate(K,{duration:Math.max(900,Math.min(2400,2600-sp*150)),easing:'linear'})}catch(_){}}
 }
 document.addEventListener('animationend',e=>{if(e.animationName==='btnWig')e.target.classList.remove('k-wig')},true);
 document.addEventListener('animationcancel',e=>{if(e.animationName==='btnWig')e.target.classList.remove('k-wig')},true);

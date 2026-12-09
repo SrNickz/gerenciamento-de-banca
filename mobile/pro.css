@@ -251,7 +251,9 @@ html:root:is([data-lay=top],[data-lay=dock]) body #side #tabs#tabs{width:auto!im
    permanente (will-change) — o texto era desenhado no tamanho original e esticado: perdia nitidez ao entrar
    e "estalava" ao sair, e o tamanho mudava. Agora o hover NÃO muda o tamanho: acende contorno, sombra e cor.
    O clique (afundar) continua, por ser instantâneo. */
-html[data-anim] :is(button,.card,.info-button,.trash,.goal-entry,.rep-day,.cd,#games>button,.chips button):hover:not(:active){scale:none!important}
+html[data-anim] :is(button:not(:is(main,header.top,dialog) button),.card,.info-button,.trash,.goal-entry,.rep-day,.cd,#games>button,.chips button):hover:not(:active){scale:none!important}
+/* v53dc: botões do conteúdo (main, topo, janelas) ficam de fora — o tamanho deles é controlado pela opção "Botão cresce no hover"
+   (kit.css, v53dc) sem !important, para a animação de crescer rodar na placa de vídeo (com !important o Chrome a roda no processador). */
 html[data-anim] .trash:hover,html[data-anim] .trash:focus-visible{transform:none!important}
 html[data-anim] .info-button:hover{transform:none!important}
 html[data-anim=on] button:not(#side button),html[data-anim=on] .t,html[data-perf] main>section .card:hover{will-change:auto!important;backface-visibility:visible!important}
