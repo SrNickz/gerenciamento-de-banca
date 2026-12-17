@@ -117,3 +117,31 @@ let ch=WCH[w.id];if(!ch){ch=WCH[w.id]=new Chart(el.querySelector('canvas'),{type
 ch.data.labels=lb;ch.data.datasets=ser.map(({s,a})=>({label:s[1],data:a,borderColor:s[3],backgroundColor:s[3],tension:.2}));ch.update()}}
 const PH={ops:['📝','Operações','Ano › mês › dia › horário. Clique para expandir cada nível.'],geral:['🏠','Geral','Resumo da sua banca, gráficos e quadros seus'],stats:['📈','Estatísticas','Metas, desempenho e comparações'],goals:['🏆','Metas e disciplina','Metas da semana e do mês, disciplina e conquistas'],ins:['🔎','Insights e relatório','Descubra padrões nos seus dados e gere um relatório'],cal:['📅','Calendário','O resultado de cada dia do mês'],calc:['🧮','Calculadoras e cenários','Monte seus próprios quadros e gráficos'],flow:['💰','Fluxo de Caixa','Extrato, saldo acumulado, depósitos, saques e gráficos'],risk:['🛡️','Auditoria de risco','Histórico de perdas, concentração e cenários de resistência'],diary:['📓','Diário de sessões','Registre decisões, emoções e disciplina'],cfg:['⚙️','Personalizar','Layout, cores, animações e dados']};
 Object.entries(PH).forEach(([k,[i,t,d]])=>$('#t-'+k).insertAdjacentHTML('afterbegin',`<div class="ph"><span class="ic">${i}</span><div><h2>${t}</h2><p>${d}</p></div></div>`));
+/* v53di MODO POKER: botão "Bac Bo / Poker" no topo. O modo Poker é o MESMO site inteiro (todas as páginas e recursos),
+   mas com registros próprios: core.js lê/grava jogos, operações, depósitos, saques, metas, diário, rotina e stops do poker
+   em banca3-poker; aparência e preferências continuam divididas. A troca grava, marca o modo e recarrega a página. */
+(()=>{const H=document.documentElement,top=document.querySelector('header.top .page-tools');if(!top)return;
+const K='banca-modo-v1',KA='banca-modo-aba-',PK=H.dataset.modo==='poker',ic=n=>window.__P53?.[n]?`<svg viewBox="0 0 24 24" aria-hidden="true">${window.__P53[n]}</svg>`:'';
+const sw=document.createElement('div');sw.className='modo53';sw.setAttribute('role','group');sw.setAttribute('aria-label','Trocar entre Bac Bo e Poker');
+sw.innerHTML=`<i aria-hidden="true"></i><button type="button" data-modo53="bacbo" title="Controle do Bac Bo">${ic('dice')}<span>Bac Bo</span></button><button type="button" data-modo53="poker" title="Controle do Poker">${ic('spade')}<span>Poker</span></button>`;
+top.prepend(sw);
+let atual=PK?'poker':'bacbo';
+const pinta=()=>{sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modo53===atual)));
+ const b=sw.querySelector(`[data-modo53="${atual}"]`);if(b&&b.offsetWidth){sw.style.setProperty('--x',b.offsetLeft+'px');sw.style.setProperty('--w',b.offsetWidth+'px')}};
+const aba=()=>document.querySelector('#tabs button.on[data-t]')?.dataset.t||'ops';
+let indo=false;
+function modo(m){m=m==='poker'?'poker':'bacbo';if(indo||m===(PK?'poker':'bacbo'))return;indo=true;
+ try{if(typeof flushSave==='function'){SAVE_QUEUED=true;flushSave()}}catch(_){}
+ try{localStorage.setItem(KA+(PK?'poker':'bacbo'),aba());localStorage.setItem(K,m);sessionStorage.setItem('banca-modo-troca','1')}catch(_){}
+ atual=m;pinta();setTimeout(()=>{H.classList.add('modo53-troca');setTimeout(()=>location.reload(),170)},380);
+}
+sw.addEventListener('click',e=>{const b=e.target.closest('button[data-modo53]');if(!b)return;e.stopPropagation();modo(b.dataset.modo53)});
+window.MODO53=modo;
+// título do site no modo Poker
+const titulo=()=>{if(!PK)return;document.title='Controle de Poker';for(const el of [document.querySelector('header.top h1'),document.querySelector('.mobile-brand-name')]){const n=el&&[...el.childNodes].reverse().find(x=>x.nodeType===3&&x.data.trim());if(n&&n.data!=='Controle de Poker')n.data='Controle de Poker'}};titulo();
+const inicio=()=>{titulo();const mb=document.querySelector('.mobile-brandbar');if(mb&&!mb.contains(sw)){const g=mb.querySelector('#mobileSettings');mb.insertBefore(sw,g||null)}
+ pinta();let t=null;try{if(sessionStorage.getItem('banca-modo-troca')){sessionStorage.removeItem('banca-modo-troca');t=localStorage.getItem(KA+(PK?'poker':'bacbo'))}}catch(_){}
+ if(t&&t!=='ops'){const b=document.querySelector(`#tabs [data-t="${t}"]`);if(b&&!b.classList.contains('on'))b.click()}};
+if(document.readyState==='complete')inicio();else window.addEventListener('load',inicio,{once:true});
+window.addEventListener('resize',pinta,{passive:true});requestAnimationFrame(pinta);
+})();

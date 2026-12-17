@@ -57,7 +57,7 @@ function applyDefaultProfileToState(state,{keepRecords=true}={}){
  state.rng={p:'all',from:'',to:''};
  state.risk={pct:3,n:5};
  if(!keepRecords){
-  state.games=[{id:'bacbo',name:'Meu jogo',init:0}];
+  state.games=[MODO_PK?{id:'poker',name:'Poker',init:0}:{id:'bacbo',name:'Meu jogo',init:0}];
   state.ops=[];state.dep=[];state.wd=[];state.diary=[];
   state.goals={};state.periodGoals=[];state.layouts=[];state.layoutActive='';
   state.gl={wk:0,mo:0,dd:0};
@@ -78,6 +78,25 @@ c:{date:'#ff9800',bank:'#7e57c2',win:'#00acc1',loss:'#c62828',ok:'#2ecc71'},mont
 ops:[op('2026-10-31',750),op('2026-11-02',955),op('2026-11-03',1107),op('2026-11-04',1242),op('2026-11-05',0),op('2026-11-06','',5,20,5000)],
 dep:[{id:uid(),d:'2026-11-01',t:'',v:340},{id:uid(),d:'2026-11-05',t:'',v:5000}],wd:[]});
 const seed=()=>applyDefaultProfileToState(baseSeed(),{keepRecords:false});
+/* v53di: MODO POKER = o mesmo site inteiro com registros próprios.
+   Registros (jogos, operações, depósitos, saques, metas, diário, rotina, stops) ficam em banca3-poker;
+   aparência e preferências continuam em banca3, divididas entre os dois modos. */
+const MODO_PK=document.documentElement.dataset.modo==='poker',KEY_PK='banca3-poker',RECS=['games','ops','dep','wd','goals','periodGoals','diary','gl','plan'];
+function pkRecSeed(){return{games:[{id:'poker',name:'Poker',init:0}],ops:[],dep:[],wd:[],goals:{},periodGoals:[],diary:[],gl:{wk:0,mo:0,dd:0},plan:PLAN0(),lim:{w:{m:'%',v:10},l:{m:'%',v:20}},gm:'all'}}
+/* Converte uma vez as sessões da tela antiga de poker (banca-poker-v1) em operações. */
+function pkMigra(r){try{const p=JSON.parse(localStorage.getItem('banca-poker-v1'));const ss=p&&Array.isArray(p.s)?p.s.filter(x=>x&&x.id&&/^\d{4}-\d\d-\d\d$/.test(x.d||'')):[];if(!ss.length)return false;
+ const n=v=>{const x=+String(v??'').replace(',','.');return Number.isFinite(x)?x:0},F={cash:'Cash game',mtt:'Torneio',sng:'Sit & Go'},ini=n(p.c&&p.c.ini);
+ r.games[0].init=ini;let bk=ini;
+ ss.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:n(a.t)-n(b.t)).forEach(x=>{const res=n(x.co)-n(x.bi)-n(x.rb),b0=Math.round(bk*100)/100;bk+=res;
+  r.ops.push({id:'pk'+x.id,d:x.d,g:'poker',b:b0,w:{m:'%',v:10},l:{m:'%',v:20},f:Math.round(bk*100)/100,n:[F[x.f]||'',x.loc,x.gm,x.st,x.h?x.h+' h':'',x.n].filter(Boolean).join(' · ')})});
+ return true}catch(_){return false}}
+function pkRecs(){try{const p=JSON.parse(localStorage.getItem(KEY_PK));if(p&&Array.isArray(p.ops))return p}catch(_){}const r=pkRecSeed();pkMigra(r);return r}
+/* Junta: preferências de banca3 + registros do poker. */
+function pkJunta(b){const r=pkRecs(),p={...b,set:{...(b.set||{})}};RECS.forEach(k=>{if(r[k]!==undefined)p[k]=r[k]});const l=r.lim||{};if(l.w)p.set.w=l.w;if(l.l)p.set.l=l.l;p.set.gm=r.gm||'all';return p}
+/* Separa para gravar: registros do poker em banca3-poker, preferências em banca3 sem tocar nos registros do Bac Bo. */
+function pkSepara(st){const r={v:1};RECS.forEach(k=>r[k]=st[k]);r.lim={w:st.set.w,l:st.set.l};r.gm=st.set.gm;let b=null;try{b=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+ if(!b||!b.ops){b=applyDefaultProfileToState(baseSeed(),{keepRecords:false});b.games=[{id:'bacbo',name:'Meu jogo',init:0}]}
+ const bs=b.set||{},o={...st,set:{...st.set,w:bs.w||{m:'%',v:10},l:bs.l||{m:'%',v:20},gm:bs.gm||'all'}};RECS.forEach(k=>{if(b[k]!==undefined)o[k]=b[k];else delete o[k]});return{pk:r,bac:o}}
 // Recuperação de temas: versões anteriores podiam carregar um backup sem o
 // perfil Tema 1 na lista, embora ele ainda estivesse selecionado. Não
 // substituímos nenhum tema realmente salvo pelo usuário.
@@ -175,11 +194,12 @@ function validBackupShape(p){
 /* Migração antiga: o jogo padrão "Bac Bo" virava "Meu jogo". Agora acontece UMA vez só;
    depois disso o nome que o usuário escolher (inclusive "Bac Bo") é respeitado. */
 function renameDefaultGame(state){if(!state||!Array.isArray(state.games))return;state.set=state.set||{};if(state.set.migGameName)return;state.set.migGameName=1;for(const g of state.games)if(g.id==='bacbo'&&/^bac\s*bo$/i.test((g.name||'').trim()))g.name='Meu jogo';}
-function load(){try{const p=JSON.parse(localStorage.getItem(KEY));S=p&&p.ops?norm(p):seed();renameDefaultGame(S);if(SITE_REMOVED[S.set.siteView])S.set.siteView=SITE_REMOVED[S.set.siteView];S.set.siteView=siteViewOk(S.set.siteView)?S.set.siteView:'classic';if(p&&p.ops&&(+S.set.fx.fxRev||0)<4&&S.set.fc.dep==='#21a66a'&&S.set.fc.wd==='#da5353'){S.set.fc={dep:'#d94d59',wd:'#2ecc71'};S.set.fx.fxRev=4}if(p&&p.ops&&(+S.set.fx.fxRev||0)<3){S.set.fx.ef.spot.pw=1;S.set.fx.ef.spot.sz=3;S.set.fx.fxRev=3;if(S.set.tr==='slide')S.set.tr='none'}}catch(e){S=seed()}}
+function load(){try{let p=JSON.parse(localStorage.getItem(KEY));if(MODO_PK)p=pkJunta(p&&p.ops?p:seed());S=p&&p.ops?norm(p):seed();if(MODO_PK&&S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';if(MODO_PK&&!localStorage.getItem(KEY_PK))setTimeout(()=>{try{save()}catch(_){}},0);renameDefaultGame(S);if(SITE_REMOVED[S.set.siteView])S.set.siteView=SITE_REMOVED[S.set.siteView];S.set.siteView=siteViewOk(S.set.siteView)?S.set.siteView:'classic';if(p&&p.ops&&(+S.set.fx.fxRev||0)<4&&S.set.fc.dep==='#21a66a'&&S.set.fc.wd==='#da5353'){S.set.fc={dep:'#d94d59',wd:'#2ecc71'};S.set.fx.fxRev=4}if(p&&p.ops&&(+S.set.fx.fxRev||0)<3){S.set.fx.ef.spot.pw=1;S.set.fx.ef.spot.sz=3;S.set.fx.fxRev=3;if(S.set.tr==='slide')S.set.tr='none'}}catch(e){S=seed()}}
 let SAVE_TIMER=0,SAVE_QUEUED=false;
-function flushSave(){if(SAVE_TIMER){clearTimeout(SAVE_TIMER);SAVE_TIMER=0}if(!SAVE_QUEUED)return;SAVE_QUEUED=false;try{localStorage.setItem(KEY,JSON.stringify(S));window.dispatchEvent(new CustomEvent('banca:save'))}catch(e){if(!flushSave.warned){flushSave.warned=true;try{toast('⚠ Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado. Baixe um backup em Personalizar → Dados.')}catch(_){}}}}
+function flushSave(){if(SAVE_TIMER){clearTimeout(SAVE_TIMER);SAVE_TIMER=0}if(!SAVE_QUEUED)return;SAVE_QUEUED=false;try{if(MODO_PK){const x=pkSepara(S);localStorage.setItem(KEY_PK,JSON.stringify(x.pk));localStorage.setItem(KEY,JSON.stringify(x.bac))}else localStorage.setItem(KEY,JSON.stringify(S));window.dispatchEvent(new CustomEvent('banca:save'))}catch(e){if(!flushSave.warned){flushSave.warned=true;try{toast('⚠ Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado. Baixe um backup em Personalizar → Dados.')}catch(_){}}}}
 function save(){SAVE_QUEUED=true;if(!SAVE_TIMER)SAVE_TIMER=setTimeout(flushSave,200)}
 addEventListener('pagehide',flushSave);
+if(MODO_PK)addEventListener('storage',e=>{if(e.key===KEY_PK&&typeof all==='function'){load();all()}});
 addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 const V=()=>S.set.gm==='all'?R:R.filter(r=>r.g.id===S.set.gm),G=()=>S.set.gm==='all'?S.games:S.games.filter(g=>g.id===S.set.gm),ACT=rows=>(rows||V()).filter(r=>r.closed||r.pl!==0),inR=rows=>rows.filter(r=>(!S.rng.from||r.o.d>=S.rng.from)&&(!S.rng.to||r.o.d<=S.rng.to)),ACTR=rows=>ACT(inR(rows||V()));
 // Ordenação cronológica estável: data, início (ou fim se não houver início),

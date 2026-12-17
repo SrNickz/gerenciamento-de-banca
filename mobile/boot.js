@@ -9,3 +9,5 @@ if(b.cs)r.style.setProperty('color-scheme',b.cs);}catch(e){}})();
 if(ui.look==='classic')return;var v=ui.v53||{};
 r.setAttribute('data-look','m');r.setAttribute('data-icons53',v.icons||'duo');r.setAttribute('data-cards53',v.cards||'glow');r.setAttribute('data-sec53',v.sec||'modern');r.setAttribute('data-art53move',v.move||'on');
 r.setAttribute('data-l53boot','1');setTimeout(function(){r.removeAttribute('data-l53boot')},2500);}catch(e){}})();
+/* v53dg: modo Poker marcado antes da 1ª pintura (o site do Bac Bo nem aparece). */
+(function(){try{if(localStorage.getItem('banca-modo-v1')==='poker')document.documentElement.setAttribute('data-modo','poker')}catch(e){}})();

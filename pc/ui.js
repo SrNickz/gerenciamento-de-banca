@@ -617,12 +617,13 @@ const P={
  x:'<path d="m6.8 6.8 10.4 10.4M17.2 6.8 6.8 17.2"/>',reset:'<path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.3"/><path d="M4.6 4.4v4.2h4.2"/>',
  pause:'<rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/>',
  play:'<path d="M7.5 5.3v13.4a.9.9 0 0 0 1.4.75l10.3-6.7a.9.9 0 0 0 0-1.5L8.9 4.55a.9.9 0 0 0-1.4.75Z"/>',
+ spade:'<path d="M12 3.6S4.6 9.4 4.6 13.7c0 2.3 1.8 4 4 4 1.2 0 2.2-.5 2.8-1.3-.3 1.8-1.1 3-2.4 4h6c-1.3-1-2.1-2.2-2.4-4 .6.8 1.6 1.3 2.8 1.3 2.2 0 4-1.7 4-4C19.4 9.4 12 3.6 12 3.6Z"/>',
  percent:'<path d="M18.5 5.5 5.5 18.5"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>'
 };
 window.__P53=P;
 const svg=(n,c='i53')=>P[n]?`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]}</svg>`:'';
-const TAB={ops:'list',flow:'swap',routine:'checklist',diary:'book',geral:'home',stats:'bars',ins:'bulb',cal:'calendar',reports:'report',goals:'trophy',calc:'calc',sim:'dice',risk:'shield',cfg:'sliders'};
-const CAT={reg:'pencil',ana:'pie',plan:'compass',sys:'sliders'};
+const TAB={ops:'list',flow:'swap',routine:'checklist',diary:'book',geral:'home',stats:'bars',ins:'bulb',cal:'calendar',reports:'report',goals:'trophy',calc:'calc',sim:'dice',risk:'shield',poker:'spade',cfg:'sliders'};
+const CAT={reg:'pencil',ana:'pie',plan:'compass',pk:'spade',sys:'sliders'};
 const CFG={look:'palette',menu:'sidebar',layout:'grid',motion:'sparkles',fx:'wand',ops:'list',cash:'wallet',sync:'wifi',data:'db'};
 const CARD=[[/checklist|calmas|respeit/i,'check'],[/retorno/i,'percent'],[/banca/i,'wallet'],[/saldo|valor/i,'coins'],[/entrada|dep[óo]sito/i,'in'],[/sa[íi]da|saque|retirad/i,'out'],
  [/lucro\/preju|resultado/i,'pulse'],[/sequ[êe]ncia|seguidos/i,'bolt'],[/tempo|dura[çc][ãa]o/i,'clock'],[/taxa|acerto|chance|fator|payoff/i,'target'],
@@ -901,6 +902,7 @@ const S={
  calc:[['calc',56,50,28,-8,0],['coin',78,66,20,0,-1.5],['coin',82,26,13,0,-2.4],['coin',38,72,11,0,-3.3],['chip:red,heart',90,52,10,8,-4.2]],
  sim:[['die:3,5,6,1',52,56,26,0,0],['die:6,4,2',74,28,17,14,-1.4],['die:1,3,5',80,72,15,-10,-2.4],['die:2,4,6,1',37,30,11,-8,-3.4],['die:4,1,2',92,46,10,6,-4.4]],
  risk:[['shield',56,50,29,-4,0],['chip:black,spade',80,66,24,-8,-1.5],['chip:red,diamond',82,24,12,10,-2.6],['chip:gold,club',38,70,11,-6,-3.6],['coin',90,84,9,0,-4.4]],
+ poker:[['chip:black,spade',56,54,30,-6,0],['chip:red,heart',78,28,18,10,-1.5],['chip:gold,diamond',84,72,19,-8,-2.6],['chip:red,club',37,30,11,8,-3.5],['coin',38,74,11,0,-4.4]],
  cfg:[['gear:10',56,52,29,0,0],['gear:8',76,26,16,0,-1.3],['toggles',80,72,19,0,-2],['gear:6',38,30,11,0,-3]]
 };
 function wob(svgs,type,values,dur){if(NOSH||!AN)return svgs;const m=svgs.match(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/);if(!m)return svgs;const cx=+m[1]+ +m[3]/2,cy=+m[2]+ +m[4]/2;
@@ -1644,9 +1646,23 @@ function renderGoals(d){const el=document.getElementById('gcards');if(!el)return
   return`<div class="card gl53${hit?' hit':''}${goal>0?'':' empty'}" data-k53="${k}"><div class="gl53h"><span class="gl53i">${ic(icn)}</span><span class="gl53l">${label}<small>${per}</small></span>${goal>0?`<em class="gl53pc">${NF(p,0)}%</em>`:''}</div>
   <b class="${typeof cls==='function'?cls(v):''}">${f(v)}</b>${goal>0?`<small class="gl53of">de ${f(goal)}</small><div class="pg gl53bar"><i style="width:${p}%"></i></div>
   <div class="gl53ft">${hit?`<span class="gl53ok">${ic('check')}Meta batida</span>`:`<span>Faltam <b>${f(Math.max(0,goal-v))}</b></span>`}<span>${rest}</span></div>`:`<small class="gl53of">sem meta definida</small>`}<label class="gl53in">${ic('target')}Meta <input type="number" step="any" min="0" inputmode="decimal" data-gl53in="${inp}" value="${goal>0?goal:''}" placeholder="definir"></label></div>`};
- setH(el,one('gw','Lucro da semana','up',d.wk,+d.g.wk||0,M,'gWk',`até ${fd(wEnd.toISOString().slice(0,10))}`,`${left(wEnd)} dia(s) restantes`)+
+ setH(el,dayGoal(d.t)+one('gw','Lucro da semana','up',d.wk,+d.g.wk||0,M,'gWk',`até ${fd(wEnd.toISOString().slice(0,10))}`,`${left(wEnd)} dia(s) restantes`)+
   one('gm','Lucro do mês','calendar',d.mo,+d.g.mo||0,M,'gMo',t.toLocaleDateString('pt-BR',{month:'long'}),`${left(mEnd)} dia(s) restantes`)+
   one('gd','Dias positivos no mês','star',d.pd,+d.g.dd||0,v=>NF(v,0),'gDd','dias no lucro',`${left(mEnd)} dia(s) restantes`))}
+/* v53dd/v53de: Meta do dia pela 1ª operação — % (Stop Win) gravada na própria 1ª operação sobre a banca no início da
+   PRIMEIRA operação de hoje (uma por jogo, somadas no filtro "Todos"). Só lê os dados: não mexe nas operações. */
+function dayGoal(t){
+ const rows=V().filter(r=>r.o.d===t),first=new Map();
+ rows.forEach(r=>{if(!first.has(r.g.id))first.set(r.g.id,r)});
+ // % da PRÓPRIA 1ª operação (o.w); sem operação hoje: a da última operação (a que a próxima vai copiar) ou a padrão
+ const f=[...first.values()],has=f.length>0,lastR=V().at(-1),w=has?f[0].o.w:(lastR?lastR.o.w:S.set&&S.set.w)||{m:'%',v:10},wv=+w.v||0,isP=w.m!=='R$';
+ const base=has?f.reduce((a,r)=>a+(+r.bank||0),0):(typeof bankOf==='function'?bankOf(G()):0);
+ const goal=has?f.reduce((a,r)=>a+(+r.ml||0),0):(isP?base*wv/100:wv),pl=rows.reduce((a,r)=>a+(+r.pl||0),0),p=has&&goal>0?Math.max(0,Math.min(100,pl/goal*100)):0,hit=has&&goal>0&&pl>=goal;
+ const hr=has?(f[0].o.h1||f[0].o.ps||''):'',per=isP?`${NF(wv,wv%1?1:0)}% sobre a 1ª operação`:`${M(wv)} fixo por dia`;
+ const info=has?`${ic('flag')}<span>1ª operação${hr?' '+E(hr):''} · banca <b>${M(base)}</b></span>`:`${ic('clock')}<span>Sem operação hoje · banca atual <b>${M(base)}</b></span>`;
+ return`<div class="card gl53 gd53${hit?' hit':''}${has?'':' empty'}" data-k53="gday"><div class="gl53h"><span class="gl53i">${ic('target')}</span><span class="gl53l">Meta do dia<small>${per}</small></span>${has&&goal>0?`<em class="gl53pc">${NF(p,0)}%</em>`:''}</div>
+  <b class="pos">${M(goal)}</b><small class="gl53of">alvo da banca: ${M(base+goal)}</small>${has&&goal>0?`<div class="pg gl53bar"><i style="width:${p}%"></i></div>
+  <div class="gl53ft">${hit?`<span class="gl53ok">${ic('check')}Meta batida</span>`:`<span>Faltam <b>${M(Math.max(0,goal-pl))}</b></span>`}<span>hoje <b class="${typeof cls==='function'?cls(pl):''}">${M(pl)}</b></span></div>`:''}<div class="gl53in gd53in">${info}</div></div>`}
 function renderDisc(d){const el=document.getElementById('gdisc');if(!el)return;const n=d.a.length,p=n?d.okn/n*100:0,over=n-d.okn,last=d.a.slice(-30);
  el.className='ds53';
  const st=(k,icn,label,val,sub,c='')=>`<div class="ds53st" data-k53="${k}"><span>${ic(icn)}${label}</span><b class="${c}">${val}</b><small>${sub}</small></div>`;
@@ -2188,4 +2204,246 @@ function go(){
   w.__q53=1;window.arm=w;try{eval('arm=w')}catch(e){}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();
+})();
+
+/* v53dh — Personalizar organizado em seções visuais (pedido do Nick, 17/12):
+   - cada quadro vira uma seção recolhível (ícone + título + setinha; lembra aberto/fechado);
+   - busca geral "Buscar configuração…" que procura em todas as abas;
+   - Estilo do site: grade de temas com miniaturas; Menu e layout: grade de "Layouts prontos";
+   - seleções curtas (até 4 opções) viram botões segmentados (o <select> continua lá, escondido, e recebe os eventos);
+   - Efeitos individuais: grupos sempre abertos em grade de chaves, cada grupo com "Ligar todos / Desligar".
+   Nada é removido: os controles originais continuam no DOM e o resto do site segue usando os mesmos ids. */
+(()=>{
+const D=document,html=D.documentElement;
+const KEY='banca-cc53';
+const ic=n=>{const P=window.__P53;return P&&P[n]?`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]}</svg>`:''};
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').trim();
+const title=h=>{let t='';h.childNodes.forEach(n=>{if(n.nodeType===3)t+=n.data;else if(n.nodeType===1&&!n.matches('button,.cc53-ic,svg'))t+=n.textContent});return t.trim()};
+const ICONS=[[/estilo do site|^tema/i,'palette'],[/exibi/i,'sliders'],[/visual do site/i,'sparkles'],[/^cores/i,'palette'],[/gr[áa]fico/i,'bars'],[/meses/i,'calendar'],[/estilo pr[óo]prio/i,'pencil'],
+ [/layouts? (salvos|prontos)/i,'grid'],[/^menu/i,'sidebar'],[/^p[áa]gina/i,'home'],[/cantos/i,'cube'],[/pain[ée]is e/i,'layers'],[/grades/i,'grid'],[/pr[ée]via/i,'bulb'],[/exemplo$/i,'star'],
+ [/^geral/i,'sliders'],[/fundo animado/i,'sparkles'],[/entrada/i,'arrdown'],[/exclus/i,'trash'],[/efeitos/i,'wand'],[/comportamento/i,'list'],[/metas/i,'flag'],[/jogos/i,'dice'],
+ [/sincroniza/i,'wifi'],[/backup/i,'db'],[/bancas de exemplo/i,'rocket']];
+const iconFor=t=>(ICONS.find(([re])=>re.test(t))||[0,'sliders'])[1];
+let shut={};try{shut=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){shut={}}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(shut))}catch(_){}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- seções recolhíveis ---------- */
+function boxKey(box){return (box.closest('.cfg-pane')?.dataset.pane||'')+':'+(box.dataset.cc53||'')}
+function section(box){
+ const h=box.querySelector(':scope>h3');if(!h||box.classList.contains('cc53'))return;
+ const t=title(h);box.dataset.cc53=t;box.classList.add('cc53');
+ h.insertAdjacentHTML('afterbegin',`<span class="cc53-ic" aria-hidden="true">${ic(iconFor(t))}</span>`);
+ h.insertAdjacentHTML('beforeend',`<button type="button" class="cc53-chev" aria-label="Recolher ou abrir ${t}" aria-expanded="true">${ic('chevd')}</button>`);
+ if(shut[boxKey(box)])setShut(box,true,false);
+}
+function setShut(box,on,anim){
+ const b=box.querySelector(':scope>h3>.cc53-chev');
+ if(box.classList.contains('cc53-shut')===on)return;
+ const h0=box.offsetHeight;
+ box.classList.toggle('cc53-shut',on);b?.setAttribute('aria-expanded',String(!on));
+ if(!anim||reduce.matches||!box.isConnected||!h0)return;
+ const h1=box.offsetHeight;if(Math.abs(h1-h0)<2)return;
+ box.getAnimations?.().forEach(a=>{if(a.id==='cc53')a.cancel()});
+ box.classList.add('cc53-anim');
+ const a=box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:on?380:460,easing:'cubic-bezier(.22,1,.36,1)'});a.id='cc53';
+ a.onfinish=a.oncancel=()=>box.classList.remove('cc53-anim');
+}
+D.addEventListener('click',e=>{
+ const h=e.target.closest?.('#t-cfg .cc53>h3');if(!h)return;
+ const btn=e.target.closest('button');if(btn&&!btn.classList.contains('cc53-chev'))return;
+ const box=h.parentElement,on=!box.classList.contains('cc53-shut');
+ setShut(box,on,true);const k=boxKey(box);if(on)shut[k]=1;else delete shut[k];keep();
+});
+function details(det){ // "Cores dos meses" e "Criar um estilo próprio" já são <details>: só ganham o ícone
+ const s=det.querySelector(':scope>summary');if(!s||s.querySelector('.cc53-ic'))return;
+ s.insertAdjacentHTML('afterbegin',`<span class="cc53-ic" aria-hidden="true">${ic(iconFor(s.textContent))}</span>`);det.classList.add('cc53-det');
+}
+
+/* ---------- botões segmentados ---------- */
+const NOSEG=new Set(['sTheme','sSiteView','layoutPreset']);
+function segOk(sel){
+ if(sel.multiple||NOSEG.has(sel.id)||sel.querySelector('optgroup')||sel.closest('.op'))return false;
+ const o=[...sel.options];if(o.length<2||o.length>4)return false;
+ const L=o.map(x=>x.text.trim().length);return Math.max(...L)<=26&&L.reduce((a,b)=>a+b,0)<=64;
+}
+function segSig(sel){return [...sel.options].map(o=>o.value+'\u0001'+o.text).join('\u0002')}
+function segBuild(sel){
+ let g=sel.nextElementSibling;if(!g?.classList.contains('seg53')){g=D.createElement('div');g.className='seg53';g.setAttribute('role','radiogroup');sel.after(g)}
+ const lab=sel.closest('label');if(lab)g.setAttribute('aria-label',norm(lab.textContent).slice(0,60));
+ g.innerHTML=[...sel.options].map(o=>`<button type="button" role="radio" data-v="${o.value.replace(/"/g,'&quot;')}">${o.text.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</button>`).join('');
+ sel.dataset.seg53=segSig(sel);sel.classList.add('seg53-src');sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+ return g;
+}
+function segSync(sel){
+ let g=sel.nextElementSibling;
+ if(!g?.classList.contains('seg53')||sel.dataset.seg53!==segSig(sel))g=segBuild(sel);
+ g.classList.toggle('seg53-off',sel.disabled);
+ g.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===sel.value;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}b.disabled=sel.disabled});
+}
+D.addEventListener('click',e=>{
+ const b=e.target.closest?.('.seg53>button');if(!b)return;
+ const sel=b.parentElement.previousElementSibling;if(!sel||sel.tagName!=='SELECT'||sel.disabled)return;
+ if(sel.value!==b.dataset.v){sel.value=b.dataset.v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+ segSync(sel);later();
+});
+
+/* ---------- grades com miniatura (temas e layouts) ---------- */
+const BASE0={dark:{bg:'#121212',pn:'#1b1b1b',ln:'#2f2f2f'},preto:{bg:'#000',pn:'#0c0c0c',ln:'#262626'},claro:{bg:'#f2f2ef',pn:'#fff',ln:'#d9d9d4'}};
+function themeData(v){
+ const P=typeof THEME_PRESETS!=='undefined'?THEME_PRESETS:{};
+ let p=P[v];
+ if(!p&&v.startsWith('user:'))p=(typeof S!=='undefined'&&S.themes||[]).find(x=>'user:'+x.id===v);
+ if(!p&&v==='draft'&&typeof S!=='undefined')p={base:S.set.customBase,colors:S.set.c};
+ p=p||{};const b=p.base||BASE0[v]||BASE0.dark,c=p.colors||{},cols=p.cols||[];
+ return {bg:b.bg||'#121212',pn:b.pn||'#1b1b1b',ln:b.ln||'#2f2f2f',a:p.glow||cols[0]||c.bank||'#7e57c2',z:cols[1]||c.win||c.ok||'#00acc1',sharp:p.geo==='sharp'};
+}
+function themeGrid(){
+ const sel=D.getElementById('sTheme');if(!sel)return;
+ const card=sel.closest('.box');if(!card)return;
+ let g=card.querySelector('.tg53');
+ const sig=segSig(sel);
+ if(!g){g=D.createElement('div');g.className='tg53';g.setAttribute('role','listbox');g.setAttribute('aria-label','Temas');(card.querySelector('.cfg-theme-row')||card.querySelector(':scope>h3')).after(g);card.classList.add('tg53-card')}
+ if(g.dataset.sig!==sig){
+  g.dataset.sig=sig;
+  g.innerHTML=[...sel.options].map(o=>{const t=themeData(o.value),n=o.text.replace(/^★\s*/,'').replace(/[<>&]/g,'');
+   return `<button type="button" class="tg53-t${t.sharp?' sq':''}" data-v="${o.value.replace(/"/g,'&quot;')}" role="option" title="${n}" style="--b:${t.bg};--p:${t.pn};--l:${t.ln};--a:${t.a};--z:${t.z}"><span class="tg53-m" aria-hidden="true"><i></i><b></b><b></b><u></u></span><span class="tg53-n">${o.value.startsWith('user:')?'★ ':''}${n}</span></button>`}).join('');
+ }
+ g.querySelectorAll('.tg53-t').forEach(b=>{const on=b.dataset.v===sel.value;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))}});
+}
+/* Desenho simples de cada layout: menu, barra do topo e cartões, com cantos e densidade do layout. */
+const LAY={classic:{r:3},'ops-compact':{r:3,dense:1},focus:{r:3,side:4},dashboard:{r:3,big:1},'dash-compact':{r:3,big:1,dense:1},soft:{r:7},float:{r:7,gap:1},bento:{r:7,bento:1},
+ outline:{r:4,line:1},wide:{r:3,wide:1},sheet:{r:0,dense:1,rows:1},pro:{r:1,band:1},slate:{r:1},grid:{r:0,cols:3},chanfro:{r:0,cut:1},extrato:{r:1,rows:1},mosaico:{r:2,bento:1},
+ cockpit:{r:1,top:1,dense:1},mesa:{r:1,dbl:1},placar:{r:1,big:2}};
+function layMini(v){
+ const o=LAY[v]||{r:3},r=o.r,sw=o.top?0:(o.side||16),x0=o.top?4:sw+(o.gap?7:5),W=96,H=44,sb=o.gap?`<rect x="3" y="3" width="${sw}" height="${H-6}" rx="${Math.min(r+2,8)}" class="a"/>`:`<rect x="0" y="0" width="${sw}" height="${H}" rx="${Math.min(r,3)}" class="a"/>`;
+ const R=(x,y,w,h,c='')=>o.cut?`<path d="M${x+3} ${y}H${x+w}V${y+h-3}L${x+w-3} ${y+h}H${x}V${y+3}Z" class="${c}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`;
+ let s=o.top?`<rect x="0" y="0" width="${W}" height="6" rx="${Math.min(r,3)}" class="a"/>`:sb;
+ const top=o.top?10:4,w=W-x0-3;
+ s+=R(x0,top,w,o.dense?6:9,'h');
+ const y=top+(o.dense?9:12),h=H-y-3;
+ if(o.rows){for(let i=0;i<4;i++)s+=R(x0,y+i*((h+2)/4),w,(h+2)/4-2)}
+ else if(o.bento){s+=R(x0,y,w*.58,h)+R(x0+w*.58+3,y,w*.42-3,h/2-1.5)+R(x0+w*.58+3,y+h/2+1.5,w*.42-3,h/2-1.5)}
+ else if(o.big){s+=R(x0,y,w,h*.5-1.5,o.big===2?'a':'')+R(x0,y+h*.5+1.5,w/2-1.5,h*.5-1.5)+R(x0+w/2+1.5,y+h*.5+1.5,w/2-1.5,h*.5-1.5)}
+ else{const n=o.cols||(o.dense?3:2),cw=(w-(n-1)*3)/n;for(let i=0;i<n;i++)s+=R(x0+i*(cw+3),y,cw,h)}
+ return `<svg viewBox="0 0 ${W} ${H}" class="lg53-svg${o.line?' ln':''}${o.dbl?' dbl':''}${o.band?' band':''}" aria-hidden="true">${s}</svg>`;
+}
+function layoutGrid(){
+ const sel=D.getElementById('sSiteView'),pane=D.querySelector('#t-cfg .cfg-pane[data-pane="menu"]');if(!sel||!pane)return;
+ let card=D.getElementById('lg53card');
+ if(!card){
+  const grid=pane.querySelector(':scope>.grid');if(!grid)return;
+  grid.insertAdjacentHTML('afterbegin','<div class="box cfg-card wide" id="lg53card"><h3>Layouts prontos</h3><div class="lg53" role="listbox" aria-label="Layouts prontos"></div></div>');
+  card=D.getElementById('lg53card');sel.closest('label')?.classList.add('lg53-src');
+ }
+ const g=card.querySelector('.lg53'),sig=segSig(sel);
+ if(g.dataset.sig!==sig){g.dataset.sig=sig;g.innerHTML=[...sel.options].map(o=>`<button type="button" class="lg53-t" data-v="${o.value}" role="option">${layMini(o.value)}<span>${o.text.replace(/\s*\(.*\)$/,'')}</span></button>`).join('')}
+ g.querySelectorAll('.lg53-t').forEach(b=>{const on=b.dataset.v===sel.value;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))}});
+}
+D.addEventListener('click',e=>{
+ const t=e.target.closest?.('.tg53-t,.lg53-t');if(!t)return;
+ const sel=D.getElementById(t.classList.contains('tg53-t')?'sTheme':'sSiteView');if(!sel||sel.value===t.dataset.v)return;
+ sel.value=t.dataset.v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));later();
+});
+
+/* ---------- efeitos: grupos abertos, grade de chaves e "Ligar todos / Desligar" por grupo ---------- */
+function fxGroups(){
+ const host=D.getElementById('efl');if(!host)return;
+ host.classList.add('fx53');
+ host.querySelectorAll('.fx-group').forEach(g=>{
+  if(!g.open&&!g.dataset.fx53)g.open=true;
+  if(g.dataset.fx53)return;g.dataset.fx53='1';g.open=true;
+  const sm=g.querySelector(':scope>summary');
+  sm?.insertAdjacentHTML('afterend',`<div class="fxg53"><button type="button" data-fxg53="1">Ligar todos</button><button type="button" data-fxg53="0">Desligar</button></div>`);
+ });
+ // <details> não vira grade no Chrome: as chaves vão para uma caixa própria (a ordem .efr → .efp é mantida)
+ host.querySelectorAll('.fx-group').forEach(g=>{
+  let w=g.querySelector(':scope>.fxw53');
+  const loose=[...g.children].filter(n=>n.matches('.efr,.efp'));
+  if(!loose.length)return;
+  if(!w){w=D.createElement('div');w.className='fxw53';g.append(w)}
+  w.append(...loose);
+ });
+}
+D.addEventListener('click',e=>{
+ const sm=e.target.closest?.('#efl.fx53 .fx-group>summary');if(sm){e.preventDefault();return} // grupos ficam sempre abertos
+ const b=e.target.closest?.('[data-fxg53]');if(!b)return;
+ const g=b.closest('.fx-group'),v=+b.dataset.fxg53;
+ const ins=[...g.querySelectorAll('input[data-e]')].filter(i=>!i.closest('.efr')?.hidden);
+ if(typeof S!=='undefined'&&S.set?.fx?.ef){ins.forEach(i=>{const x=S.set.fx.ef[i.dataset.e];if(x)x.on=v;i.checked=!!v});
+  if(typeof applyFx==='function')applyFx();if(typeof efList==='function')efList();if(typeof save==='function')save()}
+ else ins.forEach(i=>{if(i.checked!==!!v){i.checked=!!v;i.dispatchEvent(new Event('input',{bubbles:true}))}});
+});
+
+/* ---------- busca geral ---------- */
+let findQ='';
+function findBox(){
+ const nav=D.getElementById('cfgNav');if(!nav||D.getElementById('cfgFind53'))return;
+ nav.insertAdjacentHTML('afterend',`<label class="cf53" id="cfgFind53wrap"><span class="cf53-ic" aria-hidden="true">${ic('target')||'⌕'}</span><input type="search" id="cfgFind53" placeholder="Buscar configuração…" autocomplete="off" aria-label="Buscar em todas as configurações"><button type="button" class="cf53-x" aria-label="Limpar busca" hidden>${ic('x')||'×'}</button></label>`);
+ const inp=D.getElementById('cfgFind53'),x=inp.nextElementSibling;
+ inp.addEventListener('input',()=>{x.hidden=!inp.value;find(inp.value)});
+ inp.addEventListener('keydown',e=>{if(e.key==='Escape'&&inp.value){inp.value='';x.hidden=true;find('')}});
+ x.addEventListener('click',()=>{inp.value='';x.hidden=true;find('');inp.focus()});
+ nav.addEventListener('click',e=>{if(findQ&&e.target.closest('[data-cfg]')){inp.value='';x.hidden=true;find('',e.target.closest('[data-cfg]').dataset.cfg)}},true);
+}
+const UNITS='label,.efr,.tg53-t,.lg53-t,.nav-config-group>h4,.theme-buttons>button,.box>.bar>button';
+function find(q,keepPane){
+ const sec=D.getElementById('t-cfg');if(!sec)return;
+ const t=norm(q);findQ=t;
+ const panes=[...sec.querySelectorAll(':scope>.cfg-pane')];
+ sec.querySelectorAll('.f53-no').forEach(n=>n.classList.remove('f53-no'));
+ sec.querySelectorAll('.f53-hit').forEach(n=>n.classList.remove('f53-hit'));
+ if(!t){
+  sec.classList.remove('f53');
+  const cur=keepPane||D.querySelector('#cfgNav [aria-selected="true"]')?.dataset.cfg||'look';
+  panes.forEach(p=>{p.hidden=p.dataset.pane!==cur});
+  D.getElementById('cfgFind53none')?.remove();return;
+ }
+ sec.classList.add('f53');
+ if(typeof efList==='function'&&!D.querySelector('#efl input[data-e]'))try{efList()}catch(_){}
+ let total=0;
+ panes.forEach(p=>{
+  let pn=0;
+  p.querySelectorAll('.box').forEach(box=>{
+   if(box.parentElement.closest('.box'))return;
+   const head=box.querySelector(':scope>h3,:scope>details>summary');
+   if(head&&norm(head.textContent).includes(t)){pn++;box.classList.add('f53-hit');if(box.classList.contains('cc53-shut'))setShut(box,false,false);return}
+   let n=0;
+   box.querySelectorAll(UNITS).forEach(u=>{
+    if(u.parentElement.closest(UNITS)||u.matches('.lg53-src')||u.closest('.cfg-theme-row'))return;
+    const hit=norm(u.textContent).includes(t)||[...u.querySelectorAll('option')].some(o=>norm(o.text).includes(t));
+    if(hit)n++;else{u.classList.add('f53-no');if(u.classList.contains('efr'))u.nextElementSibling?.classList.contains('efp')&&u.nextElementSibling.classList.add('f53-no')}
+   });
+   box.querySelectorAll('.fx-group').forEach(g=>{if(![...g.querySelectorAll('.efr')].some(r=>!r.classList.contains('f53-no')))g.classList.add('f53-no')});
+   if(n){pn++;box.classList.add('f53-hit');if(box.classList.contains('cc53-shut'))setShut(box,false,false);box.querySelectorAll('details.cfg-det').forEach(d=>{if(d.querySelector(UNITS+':not(.f53-no)'))d.open=true})}
+   else box.classList.add('f53-no');
+  });
+  p.hidden=!pn;total+=pn;
+ });
+ let none=D.getElementById('cfgFind53none');
+ if(!total){if(!none){D.getElementById('cfgFind53wrap').insertAdjacentHTML('afterend','<p class="cf53-none" id="cfgFind53none"></p>');none=D.getElementById('cfgFind53none')}none.textContent='Nada encontrado para “'+q.trim()+'”.'}
+ else none?.remove();
+}
+
+/* ---------- montagem ---------- */
+function run(){
+ const sec=D.getElementById('t-cfg');if(!sec)return;
+ findBox();
+ layoutGrid();themeGrid();
+ sec.querySelectorAll('.cfg-pane .box').forEach(b=>{if(!b.parentElement.closest('.box'))section(b)});
+ sec.querySelectorAll('.cfg-pane details.cfg-det').forEach(details);
+ fxGroups();
+ sec.querySelectorAll('select').forEach(s=>{if(s.dataset.seg53||segOk(s))segSync(s)});
+ if(findQ)find(D.getElementById('cfgFind53')?.value||'');
+}
+let raf=0;function later(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;mo.takeRecords();run();mo.takeRecords()})}
+const mo=new MutationObserver(list=>{
+ // só reage a mudanças que não são nossas (opções de select refeitas, quadros novos, lista de efeitos refeita)
+ if(list.some(m=>m.type==='childList'&&[...m.addedNodes].some(n=>n.nodeType===1&&!n.closest?.('.seg53,.tg53,.lg53,.cc53-ic,.cc53-chev,.fxg53,.cf53,.cf53-none')&&!n.matches?.('.efr,.efp')&&!n.matches?.('.seg53,.tg53,.lg53,.cc53-ic,.cc53-chev,.fxg53,.cf53,.cf53-none,#lg53card'))))later();
+});
+D.addEventListener('change',later);D.addEventListener('input',e=>{if(e.target?.tagName==='SELECT')later()});
+D.addEventListener('click',e=>{if(e.target.closest?.('[data-t="cfg"],#cfgNav [data-cfg],[data-efa],[data-efr],#applyDefaultProfile,#themeSave,#themeRemove,#layoutUse,#layoutReset,#navStyleReset'))later()});
+function start(){const sec=D.getElementById('t-cfg');if(!sec)return;run();mo.observe(sec,{childList:true,subtree:true})}
+if(D.readyState==='complete')setTimeout(start,0);else addEventListener('load',()=>setTimeout(start,30),{once:true});
+window.cfg53=later;
 })();

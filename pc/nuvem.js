@@ -20,6 +20,7 @@ const BACKUP='banca-nuvem-ultimo-backup-manual-v1';
 const clone=v=>JSON.parse(JSON.stringify(v));
 const getJSON=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))||def}catch(_){return def}};
 const MOBILE=!!document.documentElement.dataset.mobileApp;
+const PKM=document.documentElement.dataset.modo==='poker',PKB='banca3-poker'; // v53di modo Poker (ver extract)
 
 /* ---------- sessão (Supabase Auth, só fetch, sem biblioteca externa) ---------- */
 let sess=getJSON(SESS,null);
@@ -182,7 +183,7 @@ const CFGB='banca-nuvem-config-base-v1',CFGR='banca-nuvem-config-remota-v1',CFGT
 const okCfg=c=>!!(c&&c.v===1&&c.S&&typeof c.S==='object'&&c.S.set&&typeof c.S.set==='object');
 const curCfg=()=>{
  const s={};for(const k of Object.keys(S)){if(FIELDS.includes(k)||k==='plan')continue;
-  if(k==='set'){const o=clone(S.set);delete o.w;delete o.l;s.set=o}else s[k]=clone(S[k])}
+  if(k==='set'){const o=clone(S.set);delete o.w;delete o.l;if(PKM)o.gm=getJSON('banca3',{})?.set?.gm||'all';s.set=o}else s[k]=clone(S[k])}
  const ls={};for(const k of CFG_LS){try{const v=localStorage.getItem(k);if(v!==null)ls[k]=v}catch(_){}}
  return {v:1,S:s,ls};
 };
@@ -217,7 +218,7 @@ function followCfg(podeRecarregar){
  try{
   for(const k of Object.keys(r.S)){
    if(FIELDS.includes(k)||k==='plan')continue;
-   if(k==='set')S.set={...clone(r.S.set),w:S.set.w,l:S.set.l};else S[k]=clone(r.S[k]);
+   if(k==='set')S.set={...clone(r.S.set),w:S.set.w,l:S.set.l,...(PKM?{gm:S.set.gm}:{})};else S[k]=clone(r.S[k]);
   }
   const ls=r.ls&&typeof r.ls==='object'?r.ls:{};
   for(const k of CFG_LS){try{typeof ls[k]==='string'?localStorage.setItem(k,ls[k]):localStorage.removeItem(k)}catch(_){}}
@@ -229,16 +230,45 @@ function followCfg(podeRecarregar){
 }
 
 /* ---------- dados ---------- */
+/* v53dg Poker: fica numa chave própria (fora do S do Bac Bo) e vai para a conta como data.pk (sessões, juntadas por id)
+   e data.pkc (banca inicial). Só aparece em data quando a pessoa já usou a página Poker (hash dos outros não muda). */
+const PKK='banca-poker-v1';
+const pkGet=()=>{const p=getJSON(PKK,null);return p&&typeof p==='object'&&!Array.isArray(p)?p:null};
+function pkApply(d){
+ if(!d||(d.pk===undefined&&d.pkc===undefined))return;
+ const cur=pkGet()||{},n={v:1,s:Array.isArray(d.pk)?clone(d.pk):(Array.isArray(cur.s)?cur.s:[]),c:d.pkc&&typeof d.pkc==='object'&&!Array.isArray(d.pkc)?clone(d.pkc):(cur.c||{})};
+ if(JSON.stringify(n.s)===JSON.stringify(cur.s)&&JSON.stringify(n.c)===JSON.stringify(cur.c))return;
+ try{localStorage.setItem(PKK,JSON.stringify(n))}catch(_){}
+ try{window.dispatchEvent(new CustomEvent('banca:poker'))}catch(_){}
+}
+/* v53di MODO POKER: o site inteiro roda com registros do poker (core.js banca3-poker). Na conta eles vão em data.pkb
+   ({games, ops, dep, wd, goals, periodGoals, diary, gl, limits, plan}); os do Bac Bo continuam no topo de data, como sempre.
+   No modo Poker o S tem os registros do poker e os do Bac Bo são lidos/gravados direto em banca3 (e vice-versa). */
+const BAC0=()=>({games:[{id:'bacbo',name:'Meu jogo',init:0}],ops:[],dep:[],wd:[],goals:{},periodGoals:[],diary:[],gl:{wk:0,mo:0,dd:0},set:{w:{m:'%',v:10},l:{m:'%',v:20},gm:'all'}});
+const recsOf=(st,lim)=>{const o={};for(const k of FIELDS)if(st[k]!==undefined)o[k]=clone(st[k]);o.limits={w:clone(lim&&lim.w||{m:'%',v:10}),l:clone(lim&&lim.l||{m:'%',v:20})};
+ if(st.plan&&typeof PLAN0==='function'&&JSON.stringify(st.plan)!==JSON.stringify(PLAN0()))o.plan=clone(st.plan);return o};
+const bacRecs=()=>{if(!PKM)return recsOf(S,S.set);const b=getJSON('banca3',null);const x=b&&Array.isArray(b.ops)?b:BAC0();for(const k of FIELDS)if(x[k]===undefined)x[k]=BAC0()[k];return recsOf(x,x.set||{})};
+const pokRecs=()=>{if(PKM)return recsOf(S,S.set);const r=getJSON(PKB,null);return r&&Array.isArray(r.ops)?recsOf(r,r.lim||{}):null};
+const putRecs=(st,d,set)=>{for(const k of FIELDS)if(d[k]!==undefined)st[k]=clone(d[k]);
+ if(d.limits){if(d.limits.w)set.w=clone(d.limits.w);if(d.limits.l)set.l=clone(d.limits.l)}
+ if(d.plan&&typeof d.plan==='object'&&!Array.isArray(d.plan))st.plan=clone(d.plan);
+ if(set.gm&&set.gm!=='all'&&!(st.games||[]).some(g=>g.id===set.gm))set.gm='all'};
+function bacPut(d){if(!PKM){putRecs(S,d,S.set);return}
+ const b=getJSON('banca3',null),x=b&&Array.isArray(b.ops)?b:BAC0();x.set=x.set||{};putRecs(x,d,x.set);
+ try{localStorage.setItem('banca3',JSON.stringify(x))}catch(_){}}
+function pokPut(d){if(!d||typeof d!=='object'||!Array.isArray(d.ops))return;if(PKM){putRecs(S,d,S.set);return}
+ const r=getJSON(PKB,null)||{v:1,games:[{id:'poker',name:'Poker',init:0}],gm:'all'},z={gm:r.gm||'all',w:r.lim&&r.lim.w,l:r.lim&&r.lim.l};
+ putRecs(r,d,z);r.v=1;r.gm=z.gm;r.lim={w:z.w||{m:'%',v:10},l:z.l||{m:'%',v:20}};
+ try{localStorage.setItem(PKB,JSON.stringify(r))}catch(_){}}
 const extract=()=>{
- const data={};for(const k of FIELDS)data[k]=clone(S[k]);
- data.limits={w:clone(S.set.w),l:clone(S.set.l)};
- if(S.plan&&typeof PLAN0==='function'&&JSON.stringify(S.plan)!==JSON.stringify(PLAN0()))data.plan=clone(S.plan);
+ const data=bacRecs();const pr=pokRecs();if(pr)data.pkb=pr;
  const look=lookFor();if(look)data.look=clone(look);
  if(perfil)data.perfil=clone(perfil);
  data.cfg=cfgAll();
+ const pk=pkGet();if(pk){data.pk=Array.isArray(pk.s)?clone(pk.s):[];data.pkc=pk.c&&typeof pk.c==='object'&&!Array.isArray(pk.c)?clone(pk.c):{}}
  return data;
 };
-const hasRecords=d=>Boolean(d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.periodGoals?.length||
+const hasRecords=d=>Boolean(d.pk?.length||(d.pkb&&typeof d.pkb==='object'&&hasRecords(d.pkb))||d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.periodGoals?.length||
  (d.games||[]).some(g=>Number(g.init)!==0)||Object.keys(d.goals||{}).length||Object.values(d.gl||{}).some(Boolean));
 const hash=d=>{const s=JSON.stringify(d);let a=2166136261,b=0x9e3779b9;
  for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b^s.charCodeAt(i),2246822519)}
@@ -295,6 +325,7 @@ function merge3(b,l,r){
  for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
   const bv=b[k],lv=l[k],rv=r[k];
   if(withIds(lv)&&withIds(rv)&&(bv===undefined||withIds(bv)))out[k]=mergeArr(bv||[],lv,rv);
+  else if(k==='pkb'&&lv&&rv&&typeof lv==='object'&&typeof rv==='object')out[k]=merge3(bv&&typeof bv==='object'?bv:{},lv,rv); // registros do poker: mesma junção por id
   else if(lv&&rv&&typeof lv==='object'&&typeof rv==='object'&&!Array.isArray(lv)&&!Array.isArray(rv)&&k!=='look'&&k!=='perfil'&&k!=='limits'){
    const o={},bo=bv&&typeof bv==='object'?bv:{};for(const kk of new Set([...Object.keys(lv),...Object.keys(rv)])){
     const a=lv[kk],c=rv[kk],z=bo[kk];o[kk]=same(a,z)?c:(same(c,z)?a:c);if(o[kk]===undefined)delete o[kk]}
@@ -306,11 +337,8 @@ function merge3(b,l,r){
 }
 function applyLocal(d){
  silentImport=true;
- try{for(const k of FIELDS)if(d[k]!==undefined)S[k]=clone(d[k]);
-  if(d.limits){if(d.limits.w)S.set.w=clone(d.limits.w);if(d.limits.l)S.set.l=clone(d.limits.l)}
-  if(d.plan&&typeof d.plan==='object'&&!Array.isArray(d.plan))S.plan=clone(d.plan);
-  if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
-  if(d.look)setRemoteLook(d.look);setPerfil(d.perfil);if(d.cfg)setRemoteCfg(d.cfg);
+ try{bacPut(d);pokPut(d.pkb);
+  if(d.look)setRemoteLook(d.look);setPerfil(d.perfil);if(d.cfg)setRemoteCfg(d.cfg);pkApply(d);
   all();save();flushSave();
  }finally{silentImport=false}
 }
@@ -329,11 +357,8 @@ function importState(data,rev){
  if(!valid(data))return false;
  silentImport=true;
  try{
-  for(const k of FIELDS)S[k]=clone(data[k]);
-  if(data.limits){if(data.limits.w)S.set.w=clone(data.limits.w);if(data.limits.l)S.set.l=clone(data.limits.l)}
-  if(data.plan&&typeof data.plan==='object'&&!Array.isArray(data.plan))S.plan=clone(data.plan);
-  if(S.set.gm!=='all'&&!S.games.some(g=>g.id===S.set.gm))S.set.gm='all';
-  setRemoteLook(data.look);setPerfil(data.perfil);if(data.cfg)setRemoteCfg(data.cfg);
+  bacPut(data);pokPut(data.pkb);
+  setRemoteLook(data.look);setPerfil(data.perfil);if(data.cfg)setRemoteCfg(data.cfg);pkApply(data);
   all();save();flushSave();markSynced(clone(data),rev);if(hash(extract())!==base.hash)queued=true;return true; // base = o que está na nuvem; o que só existe aqui (ex.: configurações deste tipo de aparelho) sobe em seguida
  }finally{silentImport=false}
 }
