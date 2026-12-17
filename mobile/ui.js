@@ -652,7 +652,9 @@ function decorateStatic(){
  document.querySelectorAll('#tabs button[data-t]').forEach(b=>{swapEmoji(b.querySelector(':scope>i'),TAB[b.dataset.t]||'layers');const sec=document.getElementById('t-'+b.dataset.t);if(sec&&b.dataset.cat)sec.dataset.cat=b.dataset.cat});
  document.querySelectorAll('#tabs .nav-cat').forEach(c=>swapEmoji(c.querySelector('cat-ic'),CAT[c.dataset.cat]||'layers'));
  document.querySelectorAll('main>section>.ph>.ic').forEach(ic=>{const t=ic.closest('section')?.id?.slice(2);swapEmoji(ic,TAB[t]||'layers')});
- const h1=document.querySelector('header.top h1');if(h1){const lg=h1.querySelector(':scope>.logo53');if(on()&&!lg)h1.insertAdjacentHTML('afterbegin','<span class="logo53" aria-hidden="true">'+svg('pulse')+'</span>');else if(!on()&&lg)lg.remove()}
+ const h1=document.querySelector('header.top h1');if(h1){const lg=h1.querySelector(':scope>.logo53');if(on()&&!lg)h1.insertAdjacentHTML('afterbegin','<span class="logo53" aria-hidden="true">'+svg('pulse')+'</span>');else if(!on()&&lg)lg.remove();
+  /* v53dj: o nome fica num <span> próprio para o degradê correndo (efeito h1) ser recortado só nas letras, sem esconder a marca */
+  if(!h1.querySelector(':scope>.h1t53')){const tn=[...h1.childNodes].filter(n=>n.nodeType===3&&n.data.trim());if(tn.length){const sp=document.createElement('span');sp.className='h1t53';tn[0].before(sp);tn.forEach(n=>sp.append(n))}}}
  document.querySelectorAll('#cfgNav button[data-cfg]>span[aria-hidden]').forEach(s=>swapEmoji(s,CFG[s.parentElement.dataset.cfg]||'sliders'));
 }
 function decorate(root){

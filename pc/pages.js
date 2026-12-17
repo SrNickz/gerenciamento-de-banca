@@ -138,7 +138,7 @@ function modo(m){m=m==='poker'?'poker':'bacbo';if(indo||m===(PK?'poker':'bacbo')
 sw.addEventListener('click',e=>{const b=e.target.closest('button[data-modo53]');if(!b)return;e.stopPropagation();modo(b.dataset.modo53)});
 window.MODO53=modo;
 // título do site no modo Poker
-const titulo=()=>{if(!PK)return;document.title='Controle de Poker';for(const el of [document.querySelector('header.top h1'),document.querySelector('.mobile-brand-name')]){const n=el&&[...el.childNodes].reverse().find(x=>x.nodeType===3&&x.data.trim());if(n&&n.data!=='Controle de Poker')n.data='Controle de Poker'}};titulo();
+const titulo=()=>{if(!PK)return;document.title='Controle de Poker';for(const el of [document.querySelector('header.top h1'),document.querySelector('.mobile-brand-name')]){const n=el&&[...(el.querySelector(':scope>.h1t53')||el).childNodes].reverse().find(x=>x.nodeType===3&&x.data.trim());if(n&&n.data!=='Controle de Poker')n.data='Controle de Poker'}};titulo();
 const inicio=()=>{titulo();const mb=document.querySelector('.mobile-brandbar');if(mb&&!mb.contains(sw)){const g=mb.querySelector('#mobileSettings');mb.insertBefore(sw,g||null)}
  pinta();let t=null;try{if(sessionStorage.getItem('banca-modo-troca')){sessionStorage.removeItem('banca-modo-troca');t=localStorage.getItem(KA+(PK?'poker':'bacbo'))}}catch(_){}
  if(t&&t!=='ops'){const b=document.querySelector(`#tabs [data-t="${t}"]`);if(b&&!b.classList.contains('on'))b.click()}};

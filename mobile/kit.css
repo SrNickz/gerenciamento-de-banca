@@ -852,11 +852,11 @@ html:not([data-ef~=ent]) #ops .dot.dot-enter:not(#__nf){animation:none!important
   background:linear-gradient(90deg,transparent,rgba(255,255,255,calc(.18 + var(--shim-pw,5)*.05)) 50%,transparent)!important;
   -webkit-mask:none!important;mask:none!important;filter:none!important;mix-blend-mode:normal!important;
   animation:shim53 calc(21s / var(--shim-sp,5)) linear infinite!important;animation-delay:calc(-.55s - var(--i,0) * 95ms)!important;
-  transform:translate3d(-110%,0,0)!important}
+  translate:-110% 0}
  html[data-anim=on] main>section:not([hidden]){backface-visibility:visible!important}
  /* título do topo com degradê correndo: camada própria, senão a página inteira era redesenhada a cada quadro */
  html[data-anim=on][data-ef~=h1] h1{will-change:transform!important;transform:translateZ(0)!important;isolation:isolate!important}
- @keyframes shim53{0%,12%{transform:translate3d(-110%,0,0);opacity:0}18%{opacity:1}70%{transform:translate3d(300%,0,0);opacity:1}76%,100%{transform:translate3d(300%,0,0);opacity:0}}
+ @keyframes shim53{0%,12%{translate:-110% 0;opacity:0}18%{opacity:1}70%{translate:300% 0;opacity:1}76%,100%{translate:300% 0;opacity:0}}
 }
 /* v53h: cartões com inclinação só viram 3D enquanto o mouse está em cima (fora disso ficam planos, sem camada) */
 html[data-anim=on]:is([data-ef~=tilt],[data-ef~=sumTilt]) main .card:not(.tilt-active){rotate:none;transform-style:flat;backface-visibility:visible}
@@ -2234,4 +2234,41 @@ html[data-modo=poker] .modo53>i{background:#e0566f;box-shadow:0 4px 14px -6px #e
 }
 @layer banca-v53{
 #t-cfg label:has(>#dwm):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8),#t-cfg label:has(>#dlm):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8){flex-direction:row!important;align-items:center!important;gap:8px}
+}
+
+/* v53dj — 180 Hz pela placa de vídeo. Medido no Chrome (trace blink.animations): estas animações eram calculadas pelo
+   processador a cada quadro e obrigavam o navegador a refazer estilo + camadas da página inteira em TODO quadro, mesmo parado.
+   1) Brilho que corre nas barras (shim53): animava `transform`, mas o style.css trava `transform:none!important` nessa faixa
+      e !important vence qualquer animação: a faixa nem andava e o Chrome ainda a recalculava a cada quadro. Agora anima a
+      propriedade `translate` (livre), desliza de verdade e roda 100% na GPU.
+   2) "Números brilham lentamente": drop-shadow animado não vai para a GPU (o Chrome nunca compõe filtro que "espalha"
+      pixels). O halo agora é fixo (text-shadow, desenhado uma vez) e o pulso é de brilho (brightness), que a GPU anima
+      sozinha; o brilho pulsante clareia o halo junto, então o número continua "respirando". */
+@keyframes numGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(calc(1 + var(--numberGlow-pw,5) * .045))}}
+/* 3) Título do topo com degradê correndo (efeito "h1"): animava background-position, que só o processador sabe fazer
+      (obrigava o navegador a montar um quadro novo da página inteira 180×/s). Agora o degradê é uma faixa larga atrás do
+      texto que desliza com `translate` (placa de vídeo), recortada no formato das letras por uma máscara fixa
+      (-webkit-mask-clip:text). Mesmas cores, mesma velocidade e mesmo sentido. */
+html[data-anim="on"][data-ef~="h1"] h1:has(>.h1t53){animation:none;background-image:none}
+html[data-anim="on"][data-ef~="h1"] h1>.h1t53{position:relative;display:inline-block;color:transparent;-webkit-text-fill-color:transparent;
+ -webkit-mask-image:linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000);-webkit-mask-clip:text;mask-clip:text}
+html[data-anim="on"][data-ef~="h1"] h1>.h1t53::before{content:"";position:absolute;top:0;bottom:0;left:0;width:600%;pointer-events:none;
+ background-image:linear-gradient(90deg,var(--h1-col,var(--ok)),var(--h1-col,var(--win)),var(--h1-col,var(--bank)),var(--h1-col,var(--ok)));
+ background-size:50% 100%;background-repeat:repeat-x;will-change:transform;
+ animation:h53sh calc(20s / var(--h1-sp,5)) linear infinite}
+@keyframes h53sh{from{translate:0 0}to{translate:-50% 0}}
+/* 4) Bolinha "ao vivo" dos cards de status (dc53ping): a onda animava box-shadow (só processador). Agora é um disco
+      atrás da bolinha que cresce com `scale` e some com `opacity` (placa de vídeo). Mesmo tamanho final (8 px em volta),
+      mesma cor e mesmo ritmo. */
+.dc53.st.live i{position:relative;box-shadow:none;animation:none}
+.dc53.st.live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--ok) 55%,transparent);
+ pointer-events:none;will-change:transform,opacity;animation:dc53ring 1.8s ease-out infinite}
+@keyframes dc53ring{from{transform:scale(1);opacity:1}to{transform:scale(3);opacity:0}}
+html[data-ef~=numberGlow]:not([data-ef~=neon]) .card b{text-shadow:0 0 calc(var(--numberGlow-sz,5) * 1px) color-mix(in srgb,currentColor 85%,transparent)}
+/* com Neon ligado o text-shadow do neon é !important: o halo do "brilham lentamente" entra junto com as duas sombras do neon */
+@layer banca-v53{
+ html[data-anim="on"][data-ef~="numberGlow"][data-ef~="neon"] .card b:not(#k1):not(#k2){text-shadow:
+  0 0 calc(var(--numberGlow-sz,5) * 1px) color-mix(in srgb,currentColor 85%,transparent),
+  0 0 calc(var(--neon-sz, 5) * 1.45px) color-mix(in srgb, var(--neon-col,currentColor) calc(var(--neon-pw, 5) * 9%), transparent),
+  0 0 calc(var(--neon-sz, 5) * 2.8px) color-mix(in srgb, var(--neon-col,currentColor) calc(var(--neon-pw, 5) * 5%), transparent)!important}
 }

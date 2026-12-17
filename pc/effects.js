@@ -81,6 +81,8 @@ function aurSprite(color){
 }
 
 function perfCanvasSize(){
+ if(FX.wk){const mode=S?.set?.perf||'smooth',d=Math.min(mode==='max'?1.5:mode==='save'?.8:1,devicePixelRatio||1);
+  FX.w=Math.max(1,innerWidth);FX.h=Math.max(1,innerHeight);FX.wk.postMessage({w:FX.w,h:FX.h,d});fxBackSize(d);return}
  if(!FX.c||!FX.x)return;
  const mode=S?.set?.perf||'smooth',d=Math.min(mode==='max'?1.5:mode==='save'?.8:1,devicePixelRatio||1);
  const oldW=FX.w,oldH=FX.h,newW=Math.max(1,innerWidth),newH=Math.max(1,innerHeight);
@@ -99,6 +101,8 @@ function perfCanvasSize(){
 function fxInit(){
  PFX.init();
  const c=FX.c=document.getElementById('fx');
+ // v53dj: fundo animado num worker (fora da página); se o navegador não suportar, desenha aqui como antes.
+ if(!fxWorkerStart(c))
  // A superfície sincronizada evita tearing/piscadas durante movimentos rápidos.
  FX.x=c.getContext('2d',{alpha:true});
  let rsTimer=0;addEventListener('resize',()=>{clearTimeout(rsTimer);rsTimer=setTimeout(perfCanvasSize,90)},{passive:true});
@@ -126,9 +130,57 @@ function fxSeed(force=false){
  while(FX.ps.length<n)FX.ps.push(make());
  if(FX.ps.length>n)FX.ps.length=n;
 }
-function fxKick(){if(document.hidden||DLG_OPEN)return;if(!FX.raf){FX.l=performance.now();FX.raf=requestAnimationFrame(fxLoop)}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(FX.raf)cancelAnimationFrame(FX.raf);FX.raf=0}else{FX.l=performance.now();if(fxCfg().on||PFX.backCount())fxKick()}});
+function fxKick(){if(FX.wk){fxWRun();fxBackKick();return}if(document.hidden||DLG_OPEN)return;if(!FX.raf){FX.l=performance.now();FX.raf=requestAnimationFrame(fxLoop)}}
+document.addEventListener('visibilitychange',()=>{if(FX.wk){fxWRun();if(document.hidden){if(FX.braf)cancelAnimationFrame(FX.braf);FX.braf=0}else fxBackKick();return}if(document.hidden){if(FX.raf)cancelAnimationFrame(FX.raf);FX.raf=0}else{FX.l=performance.now();if(fxCfg().on||PFX.backCount())fxKick()}});
+/* ---------- v53dj: fundo animado no worker ----------
+   O canvas #fx é entregue ao worker (particles.js carregado como worker) com transferControlToOffscreen: o worker desenha e
+   entrega o quadro direto ao compositor, sem passar pela página. As partículas da "camada de trás" (rastro/poeira do mouse),
+   que nascem de eventos da página, ganham um canvas irmão (#fxB53) que só anima enquanto houver partícula viva. */
+function fxWorkerStart(c){
+ try{
+  if(!c||typeof c.transferControlToOffscreen!=='function'||typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return false;
+  if(location.protocol==='file:')return false;
+  try{if(localStorage.getItem('banca-fx-pagina')==='1')return false}catch(_){}
+  const src=(document.querySelector('script[src*="particles.js"]')||{}).src||'particles.js';
+  const w=new Worker(src);
+  const off=c.transferControlToOffscreen();
+  w.postMessage({cv:off},[off]);
+  FX.wk=w;FX.wrun=false;FX.wcfg='';
+  w.addEventListener('error',fxWorkerFail);
+  const b=document.createElement('canvas');b.id='fxB53';b.setAttribute('aria-hidden','true');
+  const cs=getComputedStyle(c);
+  b.style.cssText=`position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${cs.zIndex==='auto'?0:cs.zIndex};opacity:${cs.opacity};filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode}`;
+  c.after(b);FX.bc=b;FX.bx=b.getContext('2d',{alpha:true});FX.braf=0;FX.bl=0;
+  return true;
+ }catch(e){FX.wk=null;return false}
+}
+function fxWorkerFail(){
+ // worker não abriu (arquivo bloqueado, navegador antigo...): troca o canvas por um novo e volta a desenhar na página
+ if(!FX.wk)return;
+ try{FX.wk.terminate()}catch(_){}
+ FX.wk=null;if(FX.braf)cancelAnimationFrame(FX.braf);FX.braf=0;
+ if(FX.bc){FX.bc.remove();FX.bc=FX.bx=null}
+ const n=FX.c.cloneNode(false);FX.c.replaceWith(n);FX.c=n;FX.x=n.getContext('2d',{alpha:true});FX.ps=[];FX.seedType=null;
+ perfCanvasSize();FX._key=null;fxStart();
+}
+function fxWCfg(){if(!FX.wk)return;const m={f:fxCfg(),cols:(fxCols()||[]).slice(0,3),mode:S?.set?.perf||'smooth'};const k=JSON.stringify(m);if(k!==FX.wcfg){FX.wcfg=k;FX.wk.postMessage(m)}}
+function fxWRun(){if(!FX.wk)return;const want=!!(fxCfg().on&&!document.hidden&&!DLG_OPEN);if(want!==FX.wrun){FX.wrun=want;FX.wk.postMessage({run:want,clear:!fxCfg().on})}}
+function fxBackSize(d){
+ const b=FX.bc;if(!b)return;
+ const cw=Math.round(FX.w*d),ch=Math.round(FX.h*d);if(b.width!==cw)b.width=cw;if(b.height!==ch)b.height=ch;
+ FX.bx.setTransform(d,0,0,d,0,0);
+}
+function fxBackKick(){if(!FX.bx||FX.braf||document.hidden||DLG_OPEN||!PFX.backCount())return;FX.bl=performance.now();FX.braf=requestAnimationFrame(fxBackLoop)}
+function fxBackLoop(now){
+ FX.braf=0;const x=FX.bx;if(!x)return;
+ const dt=Math.min(.04,Math.max(0,(now-FX.bl)/1000));FX.bl=now;
+ x.clearRect(0,0,FX.w,FX.h);
+ if(document.hidden||DLG_OPEN||!PFX.backCount())return;
+ PFX.drawBack(x,dt);x.globalAlpha=1;
+ if(PFX.backCount())FX.braf=requestAnimationFrame(fxBackLoop);else x.clearRect(0,0,FX.w,FX.h);
+}
 function fxStart(){
+ if(FX.wk){fxWCfg();fxWRun();fxBackKick();return}
  if(!FX.x)return;
  const cfg=fxCfg();
  if(!cfg.on){
@@ -152,102 +204,14 @@ if(document.hidden||DLG_OPEN){FX.l=now;FX.raf=0;return}
     Em "Qualidade máxima" e durante explosões de partículas continua em todos os quadros. */
  FX.lastDraw=now;
  // Após uma pausa, limitar o deslocamento de um único quadro impede saltos.
- const dt=Math.min(.04,Math.max(0,(now-FX.l)/1000));FX.l=now;FX.t+=dt;const x=FX.x,W=FX.w,H=FX.h,pw=f.pw,z=f.sz/5,sp=(.4+pw*.15)*(f.sp/5),t=FX.t,col=fxCols(),ty=f.type;x.clearRect(0,0,W,H);
-if(f.on){
- if(ty==='snow'||ty==='meteor'||ty==='firefly'||ty==='bokeh'){
-  FX.ps.forEach(p=>{
-   const size=(ty==='bokeh'?6:ty==='firefly'?2.4:ty==='meteor'?2.5:1.25)*p.r*z;
-   if(ty==='meteor'){
-    p.x+=p.v*sp*50*dt;p.y+=p.v*sp*37*dt;
-    if(p.x>W+40||p.y>H+40){p.x=-40;p.y=Math.random()*H}
-    x.strokeStyle=col[p.c];x.lineWidth=size;x.globalAlpha=.07+pw*.026;
-    x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.v*30*z,p.y-p.v*23*z);x.stroke();
-   }else{
-    p.y+=(ty==='snow'?1:ty==='bokeh'?-1:.15)*p.v*sp*15*dt;
-    p.x+=Math.sin(t*.6+p.p)*p.v*4*dt;
-    if(p.y>H+25)p.y=-20;if(p.y< -25)p.y=H+20;
-    x.fillStyle=ty==='snow'?'#f4faff':col[p.c];
-    x.globalAlpha=(.08+pw*.024)*(ty==='firefly'?.3+.7*Math.abs(Math.sin(t*sp+p.p)):1);
-    x.beginPath();x.arc(p.x,p.y,size,0,Math.PI*2);x.fill();
-   }
-  });
- }else if(ty==='const'){
-  FX.ps.forEach((p,i)=>{p.x+=Math.sin(t*.2+p.p)*7.2*sp*dt;p.y+=Math.cos(t*.2+p.p)*6*sp*dt;
-   x.fillStyle=col[p.c];x.globalAlpha=.1+pw*.033;x.beginPath();x.arc(p.x,p.y,p.r*z*.65,0,Math.PI*2);x.fill();
-   FX.ps.slice(i+1,i+8).forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<190*z){x.strokeStyle=col[p.c];x.globalAlpha=(.05+pw*.016)*(1-d/(200*z));x.lineWidth=.7;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}});
-  });
- }else if(ty==='grid'){
-  const step=Math.max(32,78*z);x.strokeStyle=col[0];x.lineWidth=.65;x.globalAlpha=.035+pw*.011;
-  for(let px=(t*sp*5)%step;px<W;px+=step){x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke()}
-  for(let py=(t*sp*9)%step;py<H;py+=step){x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke()}
- }else if(ty==='orbit'||ty==='rings'||ty==='radar'){
-  const cx=W*.5,cy=H*.53,max=Math.min(W,H)*.48*z;
-  for(let k=0;k<5;k++){
-   const radius=ty==='rings'?((t*sp*19+k*max/4)%max):max*(.28+k*.16);
-   x.strokeStyle=col[k%3];x.lineWidth=ty==='rings'?2:1;
-   x.globalAlpha=(.045+pw*.012)*(ty==='rings'?(1-radius/max):1);
-   x.beginPath();x.arc(cx,cy,radius,0,ty==='orbit'?Math.PI*1.3:Math.PI*2);x.stroke();
-   if(ty==='orbit'){
-    const a=t*sp*.23*(k%2?-1:1)+k;
-    x.fillStyle=col[k%3];x.globalAlpha=.15+pw*.036;
-    x.beginPath();x.arc(cx+radius*Math.cos(a),cy+radius*Math.sin(a),Math.max(1,z*2.7),0,Math.PI*2);x.fill();
-   }
-  }
-  if(ty==='radar'){
-   x.strokeStyle=col[0];x.globalAlpha=.1+pw*.024;x.lineWidth=2*z;
-   x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+max*Math.cos(t*sp*.6),cy+max*Math.sin(t*sp*.6));x.stroke();
-  }
- }else if(ty==='grid3d'){
-  // Grade 3D: piso em perspectiva que corre em direção à tela, com brilho no horizonte.
-  const hz=H*.44,vx=W/2,rows=16,cols=18,mv=(t*sp*.32)%1;
-  const g=x.createLinearGradient(0,hz-90*z,0,hz+30);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.75,col[1]);g.addColorStop(1,'rgba(0,0,0,0)');
-  x.globalAlpha=.05+pw*.014;x.fillStyle=g;x.fillRect(0,hz-90*z,W,120*z);
-  x.lineWidth=1;x.strokeStyle=col[0];
-  for(let i=0;i<rows;i++){const d=(i+mv)/rows,p=d*d*d,yy=hz+(H-hz)*p;x.globalAlpha=(.02+pw*.016)*Math.min(1,p*2.4);x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke()}
-  x.strokeStyle=col[2];
-  for(let i=-cols;i<=cols;i++){x.globalAlpha=(.025+pw*.011)*(1-Math.abs(i)/cols*.6);x.beginPath();x.moveTo(vx+i*5*z,hz);x.lineTo(vx+i*(W/cols)*1.9*z,H);x.stroke()}
- }else if(ty==='warp'){
-  // Viagem estelar: estrelas em 3D vindo na direção da tela (projeção em perspectiva).
-  const cx=W/2,cy=H/2,f=Math.max(W,H)*.5;
-  FX.ps.forEach(p=>{
-   if(p.wz===undefined){p.wx=(Math.random()-.5)*2;p.wy=(Math.random()-.5)*2;p.wz=.08+Math.random()}
-   const oz=p.wz;p.wz-=dt*sp*.16*p.v;
-   if(p.wz<=.06){p.wx=(Math.random()-.5)*2;p.wy=(Math.random()-.5)*2;p.wz=1.1;return}
-   const tz=Math.min(1.1,p.wz+.03+sp*.007),sx2=cx+p.wx/p.wz*f*.5,sy2=cy+p.wy/p.wz*f*.5,px=cx+p.wx/tz*f*.5,py=cy+p.wy/tz*f*.5,k=1-p.wz/1.1;
-   x.globalAlpha=Math.min(.9,(.08+pw*.07)*Math.min(1,k*1.6));x.strokeStyle=col[p.c];x.lineWidth=Math.max(.7,k*2.8*z);x.lineCap='round';
-   x.beginPath();x.moveTo(px,py);x.lineTo(sx2,sy2);x.stroke();
-  });
- }else if(ty==='cubes'){
-  // Cubos em arame girando em 3D e subindo devagar.
-  const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],Vt=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
-  FX.ps.slice(0,Math.max(3,Math.round(3+pw*.9))).forEach((p,i)=>{
-   p.y-=p.v*sp*7*dt;if(p.y<-90)p.y=H+90;
-   const sz=(16+p.r*8)*z,a=t*sp*.22*p.v+p.p,b=t*sp*.15+p.p*1.7,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
-   const P=Vt.map(([vx,vy,vz])=>{const X=vx*ca-vz*sa;let Z=vx*sa+vz*ca;const Y=vy*cb-Z*sb;Z=vy*sb+Z*cb;const k=3.4/(3.4+Z);return [p.x+X*sz*k,p.y+Y*sz*k,Z]});
-   x.strokeStyle=col[i%3];x.lineWidth=1.2;
-   E.forEach(([m,n])=>{x.globalAlpha=(.05+pw*.024)*(1.15-(P[m][2]+P[n][2])/4);x.beginPath();x.moveTo(P[m][0],P[m][1]);x.lineTo(P[n][0],P[n][1]);x.stroke()});
-  });
- }else if(ty==='helix'){
-  // Hélice dupla girando: profundidade muda o tamanho e o brilho de cada ponto.
-  const N=Math.round(36+pw*5),cy=H*.52,amp=H*.17*z;
-  for(let i=0;i<N;i++){const u=i/N,X=u*W+W/N/2,ph=u*Math.PI*5+t*sp*.55;
-   for(let k=0;k<2;k++){const a=ph+k*Math.PI,Y=cy+Math.sin(a)*amp,Z=Math.cos(a);x.globalAlpha=(.05+pw*.03)*(.55+Z*.45);x.fillStyle=col[k];x.beginPath();x.arc(X,Y,Math.max(.6,(2.4+Z*1.4)*z),0,6.283);x.fill()}
-   if(i%2===0){x.globalAlpha=.025+pw*.007;x.strokeStyle=col[2];x.lineWidth=1;x.beginPath();x.moveTo(X,cy+Math.sin(ph)*amp);x.lineTo(X,cy-Math.sin(ph)*amp);x.stroke()}
-  }
- }
-else if(ty==='wave'){for(let k=0;k<3;k++){x.beginPath();x.strokeStyle=col[k];x.globalAlpha=.1+pw*.03;x.lineWidth=2*z;for(let i=0;i<=W;i+=8){const y=H*(.62+k*.12)+Math.sin(i/(140+k*60)+t*sp*(1+k*.3))*(8+pw*5)*z;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke()}}
-else if(ty==='aur'){for(let k=0;k<3;k++){const cx=W*(.5+.4*Math.sin(t*sp*.2+k*2.1)),cy=H*(.45+.3*Math.cos(t*sp*.17+k*1.7)),r=Math.max(W,H)*.45*z;x.globalAlpha=.04+pw*.022;x.drawImage(aurSprite(col[k]),cx-r,cy-r,r*2,r*2)}}
-else FX.ps.forEach(p=>{if(ty==='star'){x.globalAlpha=(.2+.8*Math.abs(Math.sin(t*(.6+p.v)*sp+p.p)))*(.15+pw*.07);x.fillStyle=col[p.c];x.beginPath();x.arc(p.x,p.y,p.r*.6*z,0,6.283);x.fill()}
-else if(ty==='rain'){p.y+=p.v*sp*60*dt;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}p.digitTime=(p.digitTime||0)+dt;if(p.digitTime>1.4){p.digitTime-=1.4;p.d=Math.floor(Math.random()*10)}x.globalAlpha=.1+pw*.04;x.fillStyle=col[p.c];x.font=(14*z)+'px monospace';x.fillText(p.d,p.x,p.y)}
-else if(ty==='bub'){p.y-=p.v*sp*25*dt;p.x+=Math.sin(t+p.p)*10*dt;if(p.y<-30)p.y=H+30;x.globalAlpha=.1+pw*.04;x.strokeStyle=col[p.c];x.lineWidth=1.5;x.beginPath();x.arc(p.x,p.y,p.r*4*z,0,6.283);x.stroke()}
-else{p.y-=p.v*sp*30*(ty==='chip'?-.6:1)*dt;p.x+=Math.sin(t*.6+p.p)*12*dt;if(p.y<-20)p.y=H+20;if(p.y>H+20)p.y=-20;
-if(ty==='part'){x.globalAlpha=.12+pw*.035;x.fillStyle=col[p.c];x.beginPath();x.arc(p.x,p.y,p.r*z,0,6.283);x.fill()}else{x.globalAlpha=.1+pw*.04;x.font=(p.r*7*z)+'px serif';x.fillText('🪙',p.x,p.y)}}})}
+ const dt=Math.min(.04,Math.max(0,(now-FX.l)/1000));FX.l=now;const x=FX.x;
+ FX53_DRAW(x,FX,f,fxCols(),dt,aurSprite);
 PFX.drawBack(x,dt);
 x.globalAlpha=1;FX.raf=requestAnimationFrame(fxLoop)}
 /*ENDENG*/
 function applyFx(){efLookApply();const f=S.set.fx,r=document.documentElement,st=r.style;if(!EF('tilt')&&!EF('sumTilt'))clearTilt();st.setProperty('--fxg',f.glow);EFR.forEach(([k])=>['pw','sz','sp'].forEach(p=>st.setProperty(`--${k}-${p}`,f.ef[k][p])));r.dataset.ef=EFR.filter(e=>EF(e[0])).map(e=>e[0]==='btnWiggle'?'btnWiggleJ':e[0]).join(' ');   /* v53bh: o balanço dos botões é feito por JS (ver khSet); as regras de CSS antigas trocavam a animação no hover e REINICIAVAM a flutuação */if(!['fade','blur','slide','rise','curtain','none'].includes(S.set.tr))S.set.tr='fade';r.dataset.tr=S.set.tr;r.dataset.lay=S.set.lay;r.dataset.sideSkin=S.set.sideSkin||'soft';applySiteView(r);
 const key=JSON.stringify([f.on,f.type,f.pw,f.sp,f.sz,S.set.anim]);
-if(FX._key!==key){FX._key=key;fxStart()}
+if(FX._key!==key){FX._key=key;fxStart()}else if(FX.wk)fxWCfg();
 }
 const PL={pw:'Força',sz:'Profundidade / tamanho',sp:'Velocidade',pSpeed:'Velocidade das partículas',pSize:'Tamanho das partículas',pRange:'Alcance das partículas'},TY={ent:[['rise','Subida suave'],['fade','Aparecimento gradual'],['left','Deslizar da esquerda'],['right','Deslizar da direita'],['zoom','Zoom elástico'],['flip','Giro 3D suave'],['cube','Cubo 3D'],['door','Porta 3D'],['fold','Dobrar 3D'],['portal','Portal 3D'],['spiral','Espiral 3D'],['flip3d','Virada completa 3D'],['pop3d','Salto elástico 3D'],['slide3d','Projeção 3D direcional']],exit:[['implode','Implosão 3D'],['dust','Dissolver em partículas'],['shrink','Encolher'],['fold','Dobrar 3D'],['slide','Deslizar'],['vortex','Vórtice 3D'],['fade','Desaparecimento suave']],trail:[['dot','Pontos'],['star','Estrelas'],['spark','Faíscas']],conf:[['rect','Confete'],['circle','Bolinhas'],['coin','Moedas 🪙']],tilt:[['out','Projetar para fora'],['in','Virar para dentro']],sumTilt:[['in','Virar para dentro'],['out','Projetar para fora']]};
 /* v25 — Aparência dos demais efeitos (como no rastro do mouse): cor própria, e para os efeitos que
@@ -554,8 +518,54 @@ setInterval(()=>{if(document.hidden)return;R.forEach(r=>{if(!r.o.run)return;
 /* v53br — janelas flutuantes leves: enquanto uma janela (anotação, salvar layout, evolução etc.) está aberta,
    o fundo animado e as animações da página atrás dela ficam pausados. Ao fechar, tudo volta de onde parou. */
 var DLG_OPEN=false;
-function dlgSync(){const o=!!document.querySelector('dialog[open]');if(o===DLG_OPEN)return;DLG_OPEN=o;
+function dlgSync(){const o=!!document.querySelector('dialog[open]');if(o===DLG_OPEN)return;DLG_OPEN=o;if(FX.wk)fxWRun();
  document.documentElement.classList.toggle('k-dlg',o);
  if(!o&&!document.hidden&&(fxCfg().on||PFX.backCount()))fxKick()}
 new MutationObserver(dlgSync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 
+
+/* v53dj — 180 Hz: animações infinitas de coisas que não aparecem ficam pausadas. As abas escondidas (content-visibility:hidden)
+   e os dias/meses recolhidos (visibility:hidden) continuam montados ("sempre prontos"), e as animações infinitas dentro deles
+   (flutuar, halo, fichas girando, desenhos, brilho das barras…) seguiam rodando: o Chrome não as manda para a placa de vídeo
+   ("sem mudança visível") e as recalculava no processador a CADA quadro, o que ainda obrigava a página inteira a montar um
+   quadro novo 180×/s. Pausadas enquanto escondidas; continuam de onde pararam quando aparecem. Só animações CSS infinitas
+   dentro do <main>: entradas/saídas e transições não são tocadas. */
+(()=>{
+ if(typeof document==='undefined'||!document.getAnimations)return;
+ const MINE=new Set();let pend=0,last=0;
+ const hid=el=>{
+  if(!el.closest('main'))return false;
+  if(el.closest('main>section[hidden]'))return true;
+  if(typeof el.checkVisibility==='function')return !el.checkVisibility({visibilityProperty:true,checkVisibilityCSS:true});
+  return false;
+ };
+ function sweep(){pend=0;last=performance.now();
+  let list;try{list=document.getAnimations()}catch(_){return}
+  for(const a of list){
+   if(typeof CSSAnimation!=='undefined'&&!(a instanceof CSSAnimation))continue;
+   const e=a.effect,el=e&&e.target;if(!el||!el.closest)continue;
+   let inf=false;try{inf=e.getTiming().iterations===Infinity}catch(_){}
+   if(!inf)continue;
+   if(hid(el)){if(a.playState==='running'){try{a.pause();MINE.add(a)}catch(_){}}}
+   else if(MINE.has(a)){MINE.delete(a);try{a.play()}catch(_){}}
+  }
+  for(const a of MINE){const el=a.effect&&a.effect.target;if(!el||!el.isConnected||a.playState==='idle')MINE.delete(a)}
+ }
+ // document.getAnimations() obriga o navegador a atualizar o estilo de tudo que anima: nunca mais de ~6×/s
+ const soon=()=>{if(pend)return;const w=Math.max(0,160-(performance.now()-last));pend=setTimeout(()=>requestAnimationFrame(sweep),w)};
+ const later=()=>{if(performance.now()-last>2000)(window.requestIdleCallback||setTimeout)(()=>{if(!pend)sweep()},{timeout:1500})};
+ function start(){
+  const main=document.querySelector('main');if(!main)return;
+  // trocar de aba (hidden), abrir/recolher dia, mês ou operação (classe do grupo/operação): revê na hora
+  // (só quando muda de fato: aba escondida/mostrada, grupo ganhou/perdeu "col", <details> abriu/fechou — classes de hover não contam)
+  new MutationObserver(ms=>{for(const m of ms){const t=m.target;
+    if(m.attributeName==='class'){if(t.tagName!=='SECTION')continue;const was=/(^|\s)col(\s|$)/.test(m.oldValue||'');if(was===t.classList.contains('col'))continue}
+    else if(m.attributeName==='open'&&t.tagName!=='DETAILS')continue;
+    soon();return}})
+   .observe(main,{attributes:true,attributeFilter:['hidden','class','open'],attributeOldValue:true,subtree:true});
+  // as abas escondidas são redesenhadas aos poucos (ready.js): de vez em quando, pausa o que nasceu lá
+  setInterval(later,2500);
+  sweep();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();

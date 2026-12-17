@@ -1,3 +1,152 @@
+/* v53dj — desenho do fundo animado (antes dentro do fxLoop do effects.js). Fica aqui para rodar tanto na página
+   (modo antigo) quanto no worker abaixo, que desenha o fundo FORA da página. ST={ps,t,w,h}; spr(cor)=sprite da aurora. */
+function FX53_DRAW(x,ST,f,col,dt,spr){
+ ST.t+=dt;const W=ST.w,H=ST.h,pw=f.pw,z=f.sz/5,sp=(.4+pw*.15)*(f.sp/5),t=ST.t,ty=f.type;x.clearRect(0,0,W,H);
+if(f.on){
+ if(ty==='snow'||ty==='meteor'||ty==='firefly'||ty==='bokeh'){
+  ST.ps.forEach(p=>{
+   const size=(ty==='bokeh'?6:ty==='firefly'?2.4:ty==='meteor'?2.5:1.25)*p.r*z;
+   if(ty==='meteor'){
+    p.x+=p.v*sp*50*dt;p.y+=p.v*sp*37*dt;
+    if(p.x>W+40||p.y>H+40){p.x=-40;p.y=Math.random()*H}
+    x.strokeStyle=col[p.c];x.lineWidth=size;x.globalAlpha=.07+pw*.026;
+    x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.v*30*z,p.y-p.v*23*z);x.stroke();
+   }else{
+    p.y+=(ty==='snow'?1:ty==='bokeh'?-1:.15)*p.v*sp*15*dt;
+    p.x+=Math.sin(t*.6+p.p)*p.v*4*dt;
+    if(p.y>H+25)p.y=-20;if(p.y< -25)p.y=H+20;
+    x.fillStyle=ty==='snow'?'#f4faff':col[p.c];
+    x.globalAlpha=(.08+pw*.024)*(ty==='firefly'?.3+.7*Math.abs(Math.sin(t*sp+p.p)):1);
+    x.beginPath();x.arc(p.x,p.y,size,0,Math.PI*2);x.fill();
+   }
+  });
+ }else if(ty==='const'){
+  ST.ps.forEach((p,i)=>{p.x+=Math.sin(t*.2+p.p)*7.2*sp*dt;p.y+=Math.cos(t*.2+p.p)*6*sp*dt;
+   x.fillStyle=col[p.c];x.globalAlpha=.1+pw*.033;x.beginPath();x.arc(p.x,p.y,p.r*z*.65,0,Math.PI*2);x.fill();
+   ST.ps.slice(i+1,i+8).forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<190*z){x.strokeStyle=col[p.c];x.globalAlpha=(.05+pw*.016)*(1-d/(200*z));x.lineWidth=.7;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}});
+  });
+ }else if(ty==='grid'){
+  const step=Math.max(32,78*z);x.strokeStyle=col[0];x.lineWidth=.65;x.globalAlpha=.035+pw*.011;
+  for(let px=(t*sp*5)%step;px<W;px+=step){x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke()}
+  for(let py=(t*sp*9)%step;py<H;py+=step){x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke()}
+ }else if(ty==='orbit'||ty==='rings'||ty==='radar'){
+  const cx=W*.5,cy=H*.53,max=Math.min(W,H)*.48*z;
+  for(let k=0;k<5;k++){
+   const radius=ty==='rings'?((t*sp*19+k*max/4)%max):max*(.28+k*.16);
+   x.strokeStyle=col[k%3];x.lineWidth=ty==='rings'?2:1;
+   x.globalAlpha=(.045+pw*.012)*(ty==='rings'?(1-radius/max):1);
+   x.beginPath();x.arc(cx,cy,radius,0,ty==='orbit'?Math.PI*1.3:Math.PI*2);x.stroke();
+   if(ty==='orbit'){
+    const a=t*sp*.23*(k%2?-1:1)+k;
+    x.fillStyle=col[k%3];x.globalAlpha=.15+pw*.036;
+    x.beginPath();x.arc(cx+radius*Math.cos(a),cy+radius*Math.sin(a),Math.max(1,z*2.7),0,Math.PI*2);x.fill();
+   }
+  }
+  if(ty==='radar'){
+   x.strokeStyle=col[0];x.globalAlpha=.1+pw*.024;x.lineWidth=2*z;
+   x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+max*Math.cos(t*sp*.6),cy+max*Math.sin(t*sp*.6));x.stroke();
+  }
+ }else if(ty==='grid3d'){
+  // Grade 3D: piso em perspectiva que corre em direção à tela, com brilho no horizonte.
+  const hz=H*.44,vx=W/2,rows=16,cols=18,mv=(t*sp*.32)%1;
+  const g=x.createLinearGradient(0,hz-90*z,0,hz+30);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.75,col[1]);g.addColorStop(1,'rgba(0,0,0,0)');
+  x.globalAlpha=.05+pw*.014;x.fillStyle=g;x.fillRect(0,hz-90*z,W,120*z);
+  x.lineWidth=1;x.strokeStyle=col[0];
+  for(let i=0;i<rows;i++){const d=(i+mv)/rows,p=d*d*d,yy=hz+(H-hz)*p;x.globalAlpha=(.02+pw*.016)*Math.min(1,p*2.4);x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke()}
+  x.strokeStyle=col[2];
+  for(let i=-cols;i<=cols;i++){x.globalAlpha=(.025+pw*.011)*(1-Math.abs(i)/cols*.6);x.beginPath();x.moveTo(vx+i*5*z,hz);x.lineTo(vx+i*(W/cols)*1.9*z,H);x.stroke()}
+ }else if(ty==='warp'){
+  // Viagem estelar: estrelas em 3D vindo na direção da tela (projeção em perspectiva).
+  const cx=W/2,cy=H/2,f=Math.max(W,H)*.5;
+  ST.ps.forEach(p=>{
+   if(p.wz===undefined){p.wx=(Math.random()-.5)*2;p.wy=(Math.random()-.5)*2;p.wz=.08+Math.random()}
+   const oz=p.wz;p.wz-=dt*sp*.16*p.v;
+   if(p.wz<=.06){p.wx=(Math.random()-.5)*2;p.wy=(Math.random()-.5)*2;p.wz=1.1;return}
+   const tz=Math.min(1.1,p.wz+.03+sp*.007),sx2=cx+p.wx/p.wz*f*.5,sy2=cy+p.wy/p.wz*f*.5,px=cx+p.wx/tz*f*.5,py=cy+p.wy/tz*f*.5,k=1-p.wz/1.1;
+   x.globalAlpha=Math.min(.9,(.08+pw*.07)*Math.min(1,k*1.6));x.strokeStyle=col[p.c];x.lineWidth=Math.max(.7,k*2.8*z);x.lineCap='round';
+   x.beginPath();x.moveTo(px,py);x.lineTo(sx2,sy2);x.stroke();
+  });
+ }else if(ty==='cubes'){
+  // Cubos em arame girando em 3D e subindo devagar.
+  const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],Vt=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  ST.ps.slice(0,Math.max(3,Math.round(3+pw*.9))).forEach((p,i)=>{
+   p.y-=p.v*sp*7*dt;if(p.y<-90)p.y=H+90;
+   const sz=(16+p.r*8)*z,a=t*sp*.22*p.v+p.p,b=t*sp*.15+p.p*1.7,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+   const P=Vt.map(([vx,vy,vz])=>{const X=vx*ca-vz*sa;let Z=vx*sa+vz*ca;const Y=vy*cb-Z*sb;Z=vy*sb+Z*cb;const k=3.4/(3.4+Z);return [p.x+X*sz*k,p.y+Y*sz*k,Z]});
+   x.strokeStyle=col[i%3];x.lineWidth=1.2;
+   E.forEach(([m,n])=>{x.globalAlpha=(.05+pw*.024)*(1.15-(P[m][2]+P[n][2])/4);x.beginPath();x.moveTo(P[m][0],P[m][1]);x.lineTo(P[n][0],P[n][1]);x.stroke()});
+  });
+ }else if(ty==='helix'){
+  // Hélice dupla girando: profundidade muda o tamanho e o brilho de cada ponto.
+  const N=Math.round(36+pw*5),cy=H*.52,amp=H*.17*z;
+  for(let i=0;i<N;i++){const u=i/N,X=u*W+W/N/2,ph=u*Math.PI*5+t*sp*.55;
+   for(let k=0;k<2;k++){const a=ph+k*Math.PI,Y=cy+Math.sin(a)*amp,Z=Math.cos(a);x.globalAlpha=(.05+pw*.03)*(.55+Z*.45);x.fillStyle=col[k];x.beginPath();x.arc(X,Y,Math.max(.6,(2.4+Z*1.4)*z),0,6.283);x.fill()}
+   if(i%2===0){x.globalAlpha=.025+pw*.007;x.strokeStyle=col[2];x.lineWidth=1;x.beginPath();x.moveTo(X,cy+Math.sin(ph)*amp);x.lineTo(X,cy-Math.sin(ph)*amp);x.stroke()}
+  }
+ }
+else if(ty==='wave'){for(let k=0;k<3;k++){x.beginPath();x.strokeStyle=col[k];x.globalAlpha=.1+pw*.03;x.lineWidth=2*z;for(let i=0;i<=W;i+=8){const y=H*(.62+k*.12)+Math.sin(i/(140+k*60)+t*sp*(1+k*.3))*(8+pw*5)*z;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke()}}
+else if(ty==='aur'){for(let k=0;k<3;k++){const cx=W*(.5+.4*Math.sin(t*sp*.2+k*2.1)),cy=H*(.45+.3*Math.cos(t*sp*.17+k*1.7)),r=Math.max(W,H)*.45*z;x.globalAlpha=.04+pw*.022;x.drawImage(spr(col[k]),cx-r,cy-r,r*2,r*2)}}
+else ST.ps.forEach(p=>{if(ty==='star'){x.globalAlpha=(.2+.8*Math.abs(Math.sin(t*(.6+p.v)*sp+p.p)))*(.15+pw*.07);x.fillStyle=col[p.c];x.beginPath();x.arc(p.x,p.y,p.r*.6*z,0,6.283);x.fill()}
+else if(ty==='rain'){p.y+=p.v*sp*60*dt;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}p.digitTime=(p.digitTime||0)+dt;if(p.digitTime>1.4){p.digitTime-=1.4;p.d=Math.floor(Math.random()*10)}x.globalAlpha=.1+pw*.04;x.fillStyle=col[p.c];x.font=(14*z)+'px monospace';x.fillText(p.d,p.x,p.y)}
+else if(ty==='bub'){p.y-=p.v*sp*25*dt;p.x+=Math.sin(t+p.p)*10*dt;if(p.y<-30)p.y=H+30;x.globalAlpha=.1+pw*.04;x.strokeStyle=col[p.c];x.lineWidth=1.5;x.beginPath();x.arc(p.x,p.y,p.r*4*z,0,6.283);x.stroke()}
+else{p.y-=p.v*sp*30*(ty==='chip'?-.6:1)*dt;p.x+=Math.sin(t*.6+p.p)*12*dt;if(p.y<-20)p.y=H+20;if(p.y>H+20)p.y=-20;
+if(ty==='part'){x.globalAlpha=.12+pw*.035;x.fillStyle=col[p.c];x.beginPath();x.arc(p.x,p.y,p.r*z,0,6.283);x.fill()}else{x.globalAlpha=.1+pw*.04;x.font=(p.r*7*z)+'px serif';x.fillText('🪙',p.x,p.y)}}})}
+}
+
+/* v53dj — 180 Hz: o FUNDO ANIMADO roda num "worker" (outra linha de execução) que desenha direto num OffscreenCanvas.
+   Antes o fxLoop da página redesenhava o canvas de tela cheia a cada quadro e, com isso, obrigava o navegador a montar um
+   quadro novo da página inteira (estilo de todas as animações + camadas) 180×/s, mesmo com tudo parado: era o que
+   travava. Agora a página fica livre e as animações de CSS rodam sozinhas na placa de vídeo.
+   Este mesmo arquivo é carregado como worker (new Worker('particles.js')), por isso não precisa de arquivo novo. */
+if(typeof document==='undefined'&&typeof self!=='undefined'&&typeof postMessage==='function'){(()=>{
+ const ST={ps:[],t:0,w:0,h:0};let x=null,f={on:false},cols=['#ffffff','#ffffff','#ffffff'],mode='smooth',run=false,raf=0,l=0,lastDraw=0,seedType=null,d=1;
+ const RAF=typeof self.requestAnimationFrame==='function'?cb=>self.requestAnimationFrame(cb):cb=>setTimeout(()=>cb(performance.now()),1000/60);
+ const CAF=typeof self.cancelAnimationFrame==='function'?id=>self.cancelAnimationFrame(id):id=>clearTimeout(id);
+ const SPR=new Map();
+ function spr(color){
+  let c=SPR.get(color);if(c)return c;
+  c=new OffscreenCanvas(240,240);const z=c.getContext('2d'),g=z.createRadialGradient(120,120,0,120,120,120);
+  g.addColorStop(0,color);g.addColorStop(1,'transparent');z.fillStyle=g;z.fillRect(0,0,240,240);
+  if(SPR.size>12)SPR.clear();SPR.set(color,c);return c;
+ }
+ function seed(force){
+  if(!ST.w||!ST.h)return;
+  const rand=Math.random,n=Math.min(f.type==='warp'?170:50,Math.round(f.pw*(ST.w<700?2:4)*(f.type==='star'||f.type==='rain'?1.3:f.type==='warp'?3.4:1)));
+  const make=()=>({x:rand()*ST.w,y:rand()*ST.h,r:rand()*2.5+1.5,v:rand()*.6+.4,p:rand()*6.283,c:Math.floor(rand()*3),d:Math.floor(rand()*10),digitTime:rand()*2});
+  if(force||seedType!==f.type||!ST.ps.length){ST.ps=Array.from({length:n},make);seedType=f.type;return}
+  while(ST.ps.length<n)ST.ps.push(make());
+  if(ST.ps.length>n)ST.ps.length=n;
+ }
+ function size(w,h,dd){
+  if(!x)return;
+  const ow=ST.w,oh=ST.h;
+  if(ow>0&&oh>0&&(ow!==w||oh!==h)){const sx=w/ow,sy=h/oh;ST.ps.forEach(p=>{p.x*=sx;p.y*=sy})}
+  ST.w=w;ST.h=h;d=dd;
+  const cw=Math.round(w*dd),ch=Math.round(h*dd);
+  if(x.canvas.width!==cw)x.canvas.width=cw;if(x.canvas.height!==ch)x.canvas.height=ch;
+  x.setTransform(dd,0,0,dd,0,0);
+  if(f.on&&!ST.ps.length)seed(true);
+ }
+ function loop(now){
+  raf=0;if(!x)return;
+  if(!run||!f.on){x.clearRect(0,0,ST.w,ST.h);return}
+  if(mode==='save'&&now-lastDraw<1000/45-1){raf=RAF(loop);return}
+  lastDraw=now;
+  const dt=Math.min(.04,Math.max(0,(now-l)/1000));l=now;
+  FX53_DRAW(x,ST,f,cols,dt,spr);x.globalAlpha=1;
+  raf=RAF(loop);
+ }
+ self.onmessage=e=>{
+  const m=e.data||{};
+  if(m.cv){x=m.cv.getContext('2d',{alpha:true})}
+  if(m.w)size(m.w,m.h,m.d||1);
+  if(m.f){const typeChanged=seedType!==m.f.type;f=m.f;if(m.cols&&m.cols.length)cols=m.cols;if(m.mode)mode=m.mode;if(f.on)seed(typeChanged);else if(x)x.clearRect(0,0,ST.w,ST.h)}
+  if('run' in m){run=!!m.run;if(!run){if(raf){CAF(raf);raf=0}}}
+  if(!raf&&run&&f.on&&x){l=performance.now();raf=RAF(loop)}
+  else if(!run&&x&&m.clear)x.clearRect(0,0,ST.w,ST.h);
+ };
+})()}
+
 /* Controle de Banca · particles.js
    Motor de partículas único para rastro do mouse, poeira, faíscas de clique, confete e exclusão.
    • Formas: círculo, quadrado, losango, triângulo, estrela, coração, anel, cruz, hexágono, faísca e moeda.
