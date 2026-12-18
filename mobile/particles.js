@@ -129,20 +129,48 @@ if(typeof document==='undefined'&&typeof self!=='undefined'&&typeof postMessage=
  }
  function loop(now){
   raf=0;if(!x)return;
-  if(!run||!f.on){x.clearRect(0,0,ST.w,ST.h);return}
-  if(mode==='save'&&now-lastDraw<1000/45-1){raf=RAF(loop);return}
+  if(!run||(!f.on&&!BP.length)){x.clearRect(0,0,ST.w,ST.h);if(!run)BP.length=0;return}
+  if(mode==='save'&&!BP.length&&now-lastDraw<1000/45-1){raf=RAF(loop);return}
   lastDraw=now;
   const dt=Math.min(.04,Math.max(0,(now-l)/1000));l=now;
   FX53_DRAW(x,ST,f,cols,dt,spr);x.globalAlpha=1;
+  if(BP.length)back(dt);
   raf=RAF(loop);
+ }
+ /* v53dk: rastro/poeira do mouse ("camada de trás") também aqui: a página só manda as partículas novas.
+    Antes havia um 2º canvas de tela cheia (#fxB53) desenhado pela página a cada quadro enquanto o mouse andava. */
+ const BP=[],BSP=new Map();
+ function back(dt){
+  for(let i=BP.length-1;i>=0;i--){
+   const p=BP[i];p.t+=dt;
+   if(p.t>=p.life){BP[i]=BP[BP.length-1];BP.pop();continue}
+   p.vx*=Math.pow(p.drag,dt*60);p.vy=p.vy*Math.pow(p.drag,dt*60)+p.g*dt;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+  }
+  let blend='';
+  for(const p of BP){
+   const img=BSP.get(p.si);if(!img)continue;
+   const k=p.t/p.life,a=p.a*(k<p.fin?k/p.fin:1)*(1-Math.pow(k,1.6)),sz=p.size*(p.shrink?1-k*.75:1);
+   if(a<=.003||sz<=.15)continue;
+   const want=p.add?'lighter':'source-over';if(want!==blend){x.globalCompositeOperation=want;blend=want}
+   const rot=p.shape==='spark'?Math.atan2(p.vy,p.vx):p.rot,sc=sz/(p.bloom?11:20)*(p.shape==='spark'?1.2:1);
+   const cos=Math.cos(rot)*sc,sin=Math.sin(rot)*sc;
+   x.globalAlpha=Math.min(1,a);
+   x.setTransform(cos*d,sin*d,-sin*d,cos*d,p.x*d,p.y*d);
+   x.drawImage(img,-32,-32);
+  }
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.setTransform(d,0,0,d,0,0);
  }
  self.onmessage=e=>{
   const m=e.data||{};
   if(m.cv){x=m.cv.getContext('2d',{alpha:true})}
   if(m.w)size(m.w,m.h,m.d||1);
   if(m.f){const typeChanged=seedType!==m.f.type;f=m.f;if(m.cols&&m.cols.length)cols=m.cols;if(m.mode)mode=m.mode;if(f.on)seed(typeChanged);else if(x)x.clearRect(0,0,ST.w,ST.h)}
-  if('run' in m){run=!!m.run;if(!run){if(raf){CAF(raf);raf=0}}}
-  if(!raf&&run&&f.on&&x){l=performance.now();raf=RAF(loop)}
+  if(m.spr)for(const [k,b] of m.spr)BSP.set(k,b);
+  if(m.bp){for(const p of m.bp){if(BP.length>=260)BP.shift();BP.push(p)}}
+  if(m.bclear)BP.length=0;
+  if('run' in m){run=!!m.run;if(!run){if(raf){CAF(raf);raf=0}BP.length=0}}
+  if(!raf&&run&&(f.on||BP.length)&&x){l=performance.now();raf=RAF(loop)}
   else if(!run&&x&&m.clear)x.clearRect(0,0,ST.w,ST.h);
  };
 })()}
@@ -308,10 +336,13 @@ const PFX=(()=>{
   if(!allowed())return;
   const layer=o.layer==='back'?back:front,n=Math.max(1,Math.round(o.count||1));
   const pal=o.pal||palette(o,o.el);
+  if(layer===back&&sink){const a=[];for(let i=0;i<n;i++)a.push(make(o,i+(o.offset||0),pal));sink(a);return}
   for(let i=0;i<n;i++){if(layer.ps.length>=MAX[o.layer==='back'?'back':'front'])layer.ps.shift();layer.ps.push(make(o,i+(o.offset||0),pal))}
   if(layer===front)kick();else if(typeof fxKick==='function')fxKick();
  }
  const backCount=()=>back.ps.length;
+ /* v53dk: com o fundo no worker, a camada de trás vai para lá (sink recebe as partículas novas). */
+ let sink=null;const setSink=fn=>{sink=typeof fn==='function'?fn:null;if(sink)back.ps.length=0};
  /* Configuração efetiva de um efeito (com os padrões e a migração do antigo "Estilo"). */
  function cfg(k){
   const e=S.set.fx.ef[k]||{},d=KEYS[k]||{},o={...d,...e};
@@ -372,5 +403,5 @@ const PFX=(()=>{
   const o=cfg(k);
   for(let i=0;i<26;i++)setTimeout(()=>{const a=i/26*Math.PI*2;trail(k,x+Math.cos(a)*48,y+Math.sin(a)*22)},i*16);
  }
- return {SHAPES,CMODES,BLENDS,KEYS,STR,init,emit,trail,click,confetti,burstRect,drawBack,backCount,preview,cfg,clear:()=>{front.ps.length=0;back.ps.length=0}};
+ return {SHAPES,CMODES,BLENDS,KEYS,STR,init,emit,trail,click,confetti,burstRect,drawBack,backCount,setSink,preview,cfg,clear:()=>{front.ps.length=0;back.ps.length=0;if(sink)sink(null)}};
 })();

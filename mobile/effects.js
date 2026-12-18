@@ -131,11 +131,11 @@ function fxSeed(force=false){
  if(FX.ps.length>n)FX.ps.length=n;
 }
 function fxKick(){if(FX.wk){fxWRun();fxBackKick();return}if(document.hidden||DLG_OPEN)return;if(!FX.raf){FX.l=performance.now();FX.raf=requestAnimationFrame(fxLoop)}}
-document.addEventListener('visibilitychange',()=>{if(FX.wk){fxWRun();if(document.hidden){if(FX.braf)cancelAnimationFrame(FX.braf);FX.braf=0}else fxBackKick();return}if(document.hidden){if(FX.raf)cancelAnimationFrame(FX.raf);FX.raf=0}else{FX.l=performance.now();if(fxCfg().on||PFX.backCount())fxKick()}});
+document.addEventListener('visibilitychange',()=>{if(FX.wk){fxWRun();return}if(document.hidden){if(FX.raf)cancelAnimationFrame(FX.raf);FX.raf=0}else{FX.l=performance.now();if(fxCfg().on||PFX.backCount())fxKick()}});
 /* ---------- v53dj: fundo animado no worker ----------
    O canvas #fx é entregue ao worker (particles.js carregado como worker) com transferControlToOffscreen: o worker desenha e
-   entrega o quadro direto ao compositor, sem passar pela página. As partículas da "camada de trás" (rastro/poeira do mouse),
-   que nascem de eventos da página, ganham um canvas irmão (#fxB53) que só anima enquanto houver partícula viva. */
+   entrega o quadro direto ao compositor, sem passar pela página. As partículas da "camada de trás" (rastro/poeira do mouse)
+   nascem na página e são enviadas ao worker, que as desenha no mesmo canvas do fundo (v53dk). */
 function fxWorkerStart(c){
  try{
   if(!c||typeof c.transferControlToOffscreen!=='function'||typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return false;
@@ -147,10 +147,7 @@ function fxWorkerStart(c){
   w.postMessage({cv:off},[off]);
   FX.wk=w;FX.wrun=false;FX.wcfg='';
   w.addEventListener('error',fxWorkerFail);
-  const b=document.createElement('canvas');b.id='fxB53';b.setAttribute('aria-hidden','true');
-  const cs=getComputedStyle(c);
-  b.style.cssText=`position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${cs.zIndex==='auto'?0:cs.zIndex};opacity:${cs.opacity};filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode}`;
-  c.after(b);FX.bc=b;FX.bx=b.getContext('2d',{alpha:true});FX.braf=0;FX.bl=0;
+  if(PFX.setSink)PFX.setSink(fxWBack);
   return true;
  }catch(e){FX.wk=null;return false}
 }
@@ -158,27 +155,33 @@ function fxWorkerFail(){
  // worker não abriu (arquivo bloqueado, navegador antigo...): troca o canvas por um novo e volta a desenhar na página
  if(!FX.wk)return;
  try{FX.wk.terminate()}catch(_){}
- FX.wk=null;if(FX.braf)cancelAnimationFrame(FX.braf);FX.braf=0;
- if(FX.bc){FX.bc.remove();FX.bc=FX.bx=null}
+ FX.wk=null;if(PFX.setSink)PFX.setSink(null);
  const n=FX.c.cloneNode(false);FX.c.replaceWith(n);FX.c=n;FX.x=n.getContext('2d',{alpha:true});FX.ps=[];FX.seedType=null;
  perfCanvasSize();FX._key=null;fxStart();
 }
 function fxWCfg(){if(!FX.wk)return;const m={f:fxCfg(),cols:(fxCols()||[]).slice(0,3),mode:S?.set?.perf||'smooth'};const k=JSON.stringify(m);if(k!==FX.wcfg){FX.wcfg=k;FX.wk.postMessage(m)}}
-function fxWRun(){if(!FX.wk)return;const want=!!(fxCfg().on&&!document.hidden&&!DLG_OPEN);if(want!==FX.wrun){FX.wrun=want;FX.wk.postMessage({run:want,clear:!fxCfg().on})}}
-function fxBackSize(d){
- const b=FX.bc;if(!b)return;
- const cw=Math.round(FX.w*d),ch=Math.round(FX.h*d);if(b.width!==cw)b.width=cw;if(b.height!==ch)b.height=ch;
- FX.bx.setTransform(d,0,0,d,0,0);
+// v53dk: o worker fica "ligado" sempre que a página aparece; ele mesmo para quando não há fundo nem partícula.
+function fxWRun(){if(!FX.wk)return;const want=!document.hidden&&!DLG_OPEN;if(want!==FX.wrun){FX.wrun=want;FX.wk.postMessage({run:want,clear:!fxCfg().on})}}
+/* v53dk: rastro/poeira do mouse (camada de trás) desenhados no worker, junto com o fundo, no MESMO canvas.
+   A v53dj usava um 2º canvas de tela cheia (#fxB53) desenhado pela página a cada quadro enquanto o mouse andava:
+   mais uma camada de tela inteira para a placa de vídeo e trabalho na página bem na hora do hover. */
+const FXW_SPR=new WeakMap();let FXW_SID=0;
+function fxWBack(list){
+ const w=FX.wk;if(!w)return;
+ if(!list){w.postMessage({bclear:1});return}
+ if(!FX.wrun)return;
+ const spr=[],tr=[],out=[];
+ for(const p of list){
+  let id=FXW_SPR.get(p.img);
+  if(id===undefined){
+   try{const oc=new OffscreenCanvas(p.img.width,p.img.height);oc.getContext('2d').drawImage(p.img,0,0);const bm=oc.transferToImageBitmap();id=++FXW_SID;FXW_SPR.set(p.img,id);spr.push([id,bm]);tr.push(bm)}catch(_){continue}
+  }
+  out.push({x:p.x,y:p.y,vx:p.vx,vy:p.vy,g:p.g,drag:p.drag,t:0,life:p.life,fin:p.fin,a:p.a,size:p.size,rot:p.rot,vr:p.vr,shape:p.shape,add:p.add,bloom:p.bloom,shrink:p.shrink,si:id});
+ }
+ if(out.length)w.postMessage(spr.length?{spr,bp:out}:{bp:out},tr);
 }
-function fxBackKick(){if(!FX.bx||FX.braf||document.hidden||DLG_OPEN||!PFX.backCount())return;FX.bl=performance.now();FX.braf=requestAnimationFrame(fxBackLoop)}
-function fxBackLoop(now){
- FX.braf=0;const x=FX.bx;if(!x)return;
- const dt=Math.min(.04,Math.max(0,(now-FX.bl)/1000));FX.bl=now;
- x.clearRect(0,0,FX.w,FX.h);
- if(document.hidden||DLG_OPEN||!PFX.backCount())return;
- PFX.drawBack(x,dt);x.globalAlpha=1;
- if(PFX.backCount())FX.braf=requestAnimationFrame(fxBackLoop);else x.clearRect(0,0,FX.w,FX.h);
-}
+function fxBackSize(){}
+function fxBackKick(){}
 function fxStart(){
  if(FX.wk){fxWCfg();fxWRun();fxBackKick();return}
  if(!FX.x)return;
@@ -551,21 +554,30 @@ new MutationObserver(dlgSync).observe(document.body,{subtree:true,attributes:tru
   }
   for(const a of MINE){const el=a.effect&&a.effect.target;if(!el||!el.isConnected||a.playState==='idle')MINE.delete(a)}
  }
- // document.getAnimations() obriga o navegador a atualizar o estilo de tudo que anima: nunca mais de ~6×/s
- const soon=()=>{if(pend)return;const w=Math.max(0,160-(performance.now()-last));pend=setTimeout(()=>requestAnimationFrame(sweep),w)};
- const later=()=>{if(performance.now()-last>2000)(window.requestIdleCallback||setTimeout)(()=>{if(!pend)sweep()},{timeout:1500})};
+ /* v53dk: o que APARECE volta a animar na hora (no mesmo instante da mudança, sem varredura e sem esperar);
+    o que SOME só é pausado depois, com a página quieta (requestIdleCallback). A v53dj fazia as duas coisas na mesma
+    varredura 110–560 ms depois de trocar de aba: bem no meio da entrada da aba e do hover, dezenas de animações eram
+    retomadas de uma vez e o document.getAnimations() recalculava o estilo de tudo que anima. */
+ const wake=root=>{for(const a of MINE){const el=a.effect&&a.effect.target;
+   if(!el||!el.isConnected||a.playState==='idle'){MINE.delete(a);continue}
+   if(root.contains(el)&&!hid(el)){MINE.delete(a);try{a.play()}catch(_){}}}};
+ const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1200}):f=>setTimeout(f,400);
+ const soon=()=>{if(pend)return;pend=setTimeout(()=>idle(()=>sweep()),Math.max(250,700-(performance.now()-last)))};
+ const later=()=>{if(performance.now()-last>2000&&!pend)idle(()=>{if(!pend)sweep()})};
  function start(){
   const main=document.querySelector('main');if(!main)return;
-  // trocar de aba (hidden), abrir/recolher dia, mês ou operação (classe do grupo/operação): revê na hora
-  // (só quando muda de fato: aba escondida/mostrada, grupo ganhou/perdeu "col", <details> abriu/fechou — classes de hover não contam)
-  new MutationObserver(ms=>{for(const m of ms){const t=m.target;
-    if(m.attributeName==='class'){if(t.tagName!=='SECTION')continue;const was=/(^|\s)col(\s|$)/.test(m.oldValue||'');if(was===t.classList.contains('col'))continue}
-    else if(m.attributeName==='open'&&t.tagName!=='DETAILS')continue;
-    soon();return}})
+  // trocar de aba (hidden), abrir/recolher dia, mês ou operação (classe "col" do grupo), <details> abrindo/fechando
+  // (classes de hover não contam)
+  new MutationObserver(ms=>{let hideSome=false;for(const m of ms){const t=m.target;let shown;
+    if(m.attributeName==='class'){if(t.tagName!=='SECTION')continue;const was=/(^|\s)col(\s|$)/.test(m.oldValue||'');const now=t.classList.contains('col');if(was===now)continue;shown=!now}
+    else if(m.attributeName==='open'){if(t.tagName!=='DETAILS')continue;shown=t.open}
+    else shown=!t.hidden;
+    if(shown){if(MINE.size)wake(t)}else hideSome=true}
+   if(hideSome)soon()})
    .observe(main,{attributes:true,attributeFilter:['hidden','class','open'],attributeOldValue:true,subtree:true});
   // as abas escondidas são redesenhadas aos poucos (ready.js): de vez em quando, pausa o que nasceu lá
   setInterval(later,2500);
-  sweep();
+  idle(()=>sweep());
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
