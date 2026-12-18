@@ -1186,6 +1186,14 @@ html[data-anim=on]:is([data-ef~=tilt],[data-ef~=sumTilt]) .cg53c{perspective:520
 .sm53m.start{--mc:var(--tx)}.sm53m.start>i{width:3px;background:repeating-linear-gradient(var(--tx) 0 4px,transparent 4px 7px)}
 .sm53m.p10{--mc:var(--loss)}.sm53m.p50{--mc:#7fb2ff}.sm53m.p90{--mc:var(--ok)}
 .sm53m.p50>i{width:4px;left:-2px;box-shadow:0 0 10px #7fb2ff}
+/* v53dk: cenários 25% e 75% + ligação fina até o rótulo do 2º nível (posições calculadas em sm53lay) */
+.sm53m.p25{--mc:color-mix(in srgb,var(--loss) 55%,#7fb2ff)}.sm53m.p75{--mc:color-mix(in srgb,var(--ok) 60%,#7fb2ff)}
+.sm53m>u{position:absolute;left:-.5px;width:1px;background:color-mix(in srgb,var(--mc,var(--tx)) 45%,transparent)}
+.sm53r{cursor:help}
+/* v53dk: cards do Resultado em 2 linhas: os 5 cenários na 1ª, as chances na 2ª (respeita colunas/bento escolhidos pelo usuário) */
+@media (min-width:900px){html:not([data-ux-cards]):not([data-skin=bento]) main #simCards{display:flex;flex-wrap:wrap}
+html:not([data-ux-cards]):not([data-skin=bento]) main #simCards>.card{flex:1 1 calc(20% - 10px);min-width:0}
+html:not([data-ux-cards]):not([data-skin=bento]) main #simCards>.card:nth-child(n+6){flex-basis:calc(25% - 10px)}}
 .sm53line{position:absolute;top:40px;height:38px;border-left:2px dashed var(--lc)}
 .sm53line em{position:absolute;top:-16px;left:-14px;font-style:normal;font-size:10.5px;color:var(--lc)}
 .sm53line.ruin{--lc:var(--loss)}.sm53line.goal{--lc:#f2b544}

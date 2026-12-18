@@ -17,7 +17,7 @@ Object.assign(PAGE_HELP,{
 });
 Object.assign(SECTION_HELP,{
  'Parâmetros':'“Meus resultados” sorteia operações reais do seu histórico; “Parâmetros manuais” usa a taxa de acerto e os ganhos/perdas que você informar.',
- 'Resultado':'Percentis: 10% = só 1 em cada 10 simulações terminou abaixo disso; 90% = só 1 em cada 10 terminou acima.',
+ 'Resultado':'Cenários: as simulações são ordenadas da pior para a melhor. Pessimista (10%) = só 1 em cada 10 terminou abaixo desse valor; Ruim (25%) = 1 em cada 4 terminou abaixo; Mediana (50%) = metade abaixo, metade acima; Bom (75%) = 1 em cada 4 terminou acima; Otimista (90%) = só 1 em cada 10 terminou acima. Anéis: Terminar no lucro = % das simulações que acabaram acima da banca de hoje; Cair abaixo do limite = % que ficou abaixo do limite em algum dia; Queda máxima típica = a maior queda desde o topo da banca, no caminho típico (100% = perdeu tudo).',
  'Mapa de calor do ano':'Cada quadrado é um dia. Com o modo 3D ligado vira um “horizonte” em barras.',
  'Mês a mês':'Totais por mês do ano escolhido, incluindo depósitos e saques.',
  'Comparar períodos':'Escolha dois meses para ver as diferenças lado a lado.',
@@ -299,9 +299,9 @@ const SIM={
   const L=this.last,cards=$('#simCards');if(!cards)return;
   if(!L){cards.innerHTML='';for(const id of ['cSimFan','cSimHist','cSimPaths']){const ch=chartOn(id,id==='cSimHist'?'bar':'line',{emptyText:'Informe uma banca inicial maior que zero para simular',...(id==='cSimFan'?{no3d:true}:{})});if(ch){ch.options.emptyText='Informe uma banca inicial maior que zero para simular';ch.data.labels=[];ch.data.datasets=[];ch.update()}}return}
   const {start,days,runs,bands,finals}=L,pctOf=n=>pct(n/runs*100),ch=v=>`${v>=start?'+':''}${pct((v/start-1)*100)} sobre a banca inicial`;
-  cards.innerHTML=card('Mediana em '+days+' dias',money(bands[2][days]),cls(bands[2][days]-start),ch(bands[2][days]))
-   +card('Cenário pessimista (10%)',money(bands[0][days]),cls(bands[0][days]-start),ch(bands[0][days]))
-   +card('Cenário otimista (90%)',money(bands[4][days]),cls(bands[4][days]-start),ch(bands[4][days]))
+  // v53dk: 5 cenários em ordem (10/25/50/75/90%); a % é a posição entre as simulações (ver ajuda de "Resultado")
+  const sc=(t,i)=>card(t,money(bands[i][days]),cls(bands[i][days]-start),ch(bands[i][days]));
+  cards.innerHTML=sc('Cenário pessimista (10%)',0)+sc('Cenário ruim (25%)',1)+sc('Mediana em '+days+' dias',2)+sc('Cenário bom (75%)',3)+sc('Cenário otimista (90%)',4)
    +card('Chance de terminar no lucro',pctOf(L.profit),L.profit/runs>=.5?'pos':'neg',`${L.profit} de ${runs} simulações`)
    +(L.goal?card('Chance de atingir a meta',pctOf(L.reached),'',L.reachMed?`em ~${L.reachMed} dias (mediana)`:'nenhuma simulação chegou'):'')
    +card('Chance de cair abaixo do limite',pctOf(L.ruined),L.ruined?'neg':'pos','limite: '+money(L.ruinAt))

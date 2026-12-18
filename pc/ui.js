@@ -627,7 +627,7 @@ const CAT={reg:'pencil',ana:'pie',plan:'compass',pk:'spade',sys:'sliders'};
 const CFG={look:'palette',menu:'sidebar',layout:'grid',motion:'sparkles',fx:'wand',ops:'list',cash:'wallet',sync:'wifi',data:'db'};
 const CARD=[[/checklist|calmas|respeit/i,'check'],[/retorno/i,'percent'],[/banca/i,'wallet'],[/saldo|valor/i,'coins'],[/entrada|dep[óo]sito/i,'in'],[/sa[íi]da|saque|retirad/i,'out'],
  [/lucro\/preju|resultado/i,'pulse'],[/sequ[êe]ncia|seguidos/i,'bolt'],[/tempo|dura[çc][ãa]o/i,'clock'],[/taxa|acerto|chance|fator|payoff/i,'target'],
- [/meta|alvo|stop win|wins atingidos/i,'flag'],[/melhor|otimista|perfeito|recorde/i,'star'],[/pior|pessimista|perda|loss|queda|drawdown|limite|recupera|margem/i,'down'],
+ [/meta|alvo|stop win|wins atingidos/i,'flag'],[/melhor|otimista|perfeito|recorde/i,'star'],[/pior|pessimista|ruim|perda|loss|queda|drawdown|limite|recupera|margem/i,'down'],
  [/lucro|retorno|mediana|moderado|cen[áa]rio/i,'up'],[/dias|m[êe]s|semana|calend/i,'calendar'],[/opera[çc]|sess[õo]es|movimentos|apostas/i,'layers']];
 const EMO={'📈':'up','📉':'down','✂':'scissors','🗑':'trash','⏳':'hourglass','⌛':'hourglass','🚀':'rocket','◩':'cube','◆':'cube','✥':'move','✣':'move','↓':'arrdown','↑':'arrup','⬇':'arrdown','⬆':'arrup','▾':'chevd','▼':'chevd','▴':'chevu','▲':'chevu','⏱':'timer','✎':'pencil','✏':'pencil','🎯':'target','💾':'db','↺':'reset','⟳':'reset','↻':'reset','⚙':'sliders','🏆':'trophy','📅':'calendar','📆':'calendar','📊':'bars','💰':'wallet','💵':'coins','📝':'list','🔎':'bulb','🔍':'bulb','💡':'bulb','🧮':'calc','🎲':'dice','🎰':'dice','🛡':'shield','✅':'check','✔':'check','📓':'book','🏠':'home','🗂':'report','📋':'checklist','⏸':'pause','▶':'play','📥':'in','📤':'out','✨':'sparkles','🔮':'sparkles','🎨':'palette','🧭':'sidebar','📐':'grid','🧪':'wand','📡':'wifi','⚠':'shield','❌':'x','✕':'x','✖':'x','📌':'flag','🏁':'flag','💸':'out','🤑':'up','😵':'down','🔥':'bolt','⚡':'bolt','🧾':'report','📒':'book','🗓':'calendar'};
 const EMO_RE=/^\s*([←-⇿⌀-⏿■-◿☀-➿⬀-⯿]|\p{Extended_Pictographic})️?\s*/u;
@@ -1686,13 +1686,34 @@ function simPanel(){const cards=document.getElementById('simCards');if(!cards)re
  const {start,days,runs,bands,finals}=L,v=[bands[0][days],bands[1][days],bands[2][days],bands[3][days],bands[4][days]];
  let lo=Math.min(v[0],start,L.ruinAt>0?L.ruinAt:v[0]),hi=Math.max(v[4],start,L.goal||0);const pad=(hi-lo)*.06||1;lo=Math.max(0,lo-pad);hi+=pad;
  const X=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)).toFixed(2),rel=x=>{const r=(x/start-1)*100;return (r>=0?'+':'')+NF(r,0)+'%'};
- const ring=(k,label,val,sub,col)=>`<div class="sm53r" data-k53="${k}"><div class="sm53ring" style="--p:${val.toFixed(1)};--c:${col}"><b>${NF(val,val%1&&(val<1||val>99)?1:0)}%</b></div><div><span>${label}</span><small>${sub}</small></div></div>`;
- const mk=(cls,x,lab,val,up)=>`<div class="sm53m ${cls}${up?' up':''}" style="left:${X(x)}%"><i></i><span><small>${lab}</small><b>${M(val)}</b></span></div>`;
+ const ring=(k,label,val,sub,col,tip)=>`<div class="sm53r" data-k53="${k}" title="${tip}"><div class="sm53ring" style="--p:${val.toFixed(1)};--c:${col}"><b>${NF(val,val%1&&(val<1||val>99)?1:0)}%</b></div><div><span>${label}</span><small>${sub}</small></div></div>`;
+ /* v53dk: 5 cenários (10/25/50/75/90%) + Hoje. Cenários com o mesmo valor viram um marcador só; os rótulos
+    são distribuídos em faixas (acima/abaixo da barra, 2 níveis) para nunca se sobreporem — ver sm53lay. */
+ const SC=[['p10','Pessimista',v[0]],['p25','Ruim',v[1]],['p50','Mediana',v[2]],['p75','Bom',v[3]],['p90','Otimista',v[4]]],grp=[];
+ SC.forEach(([c,n,x])=>{const g=grp.at(-1);if(g&&Math.abs(+X(x)-+X(g.x))<.35)g.n.push(n),g.c.push(c);else grp.push({x,n:[n],c:[c]})});
+ const nm=a=>a.length>4?'Todos os cenários':a.length<2?a[0]:a.length<3?a.join(' e '):a[0]+' até '+a.at(-1);
+ const mk=(cls,x,lab,val)=>`<div class="sm53m ${cls}" style="left:${X(x)}%"><i></i><u></u><span><small>${lab}</small><b>${M(val)}</b></span></div>`;
  el.innerHTML=`<div class="sm53b box"><div class="sm53t"><span>${ic('sparkles')}Onde a banca pode estar em <b>${days} dias</b></span><small>${runs.toLocaleString('pt-BR')} simulações · metade termina entre <b>${M(v[1])}</b> e <b>${M(v[3])}</b></small></div>
  <div class="sm53track"><div class="sm53bar"><i class="o80" style="left:${X(v[0])}%;width:${(X(v[4])-X(v[0])).toFixed(2)}%"></i><i class="o50" style="left:${X(v[1])}%;width:${(X(v[3])-X(v[1])).toFixed(2)}%"></i></div>
  ${L.ruinAt>0&&L.ruinAt>lo?`<div class="sm53line ruin" style="left:${X(L.ruinAt)}%"><em>limite</em></div>`:''}${L.goal?`<div class="sm53line goal" style="left:${X(L.goal)}%"><em>meta</em></div>`:''}
- ${mk('start',start,'Hoje',start,true)}${mk('p10',v[0],'Pessimista · '+rel(v[0]),v[0])}${mk('p50',v[2],'Mediana · '+rel(v[2]),v[2],true)}${mk('p90',v[4],'Otimista · '+rel(v[4]),v[4])}</div></div>
- <div class="sm53rings box">${ring('smp','Terminar no lucro',L.profit/runs*100,`${L.profit} de ${runs}`,'var(--ok)')}${ring('smr','Cair abaixo do limite',L.ruined/runs*100,'limite '+M(L.ruinAt),'var(--loss)')}${L.goal?ring('smg','Atingir a meta',L.reached/runs*100,L.reachMed?`~${L.reachMed} dias (mediana)`:'nenhuma chegou','#f2b544'):ring('smd','Queda máxima típica',L.ddMed*100,'drawdown mediano','#a78bfa')}</div>`}
+ ${mk('start',start,'Hoje',start)}${grp.map(g=>mk(g.c.includes('p50')?'p50':g.c[0],g.x,nm(g.n)+' · '+rel(g.x),g.x)).join('')}</div></div>
+ <div class="sm53rings box">${ring('smp','Terminar no lucro',L.profit/runs*100,`${L.profit} de ${runs} simulações`,'var(--ok)',`Em ${L.profit} das ${runs} simulações a banca terminou os ${days} dias acima da banca de hoje.`)}${ring('smr','Cair abaixo do limite',L.ruined/runs*100,'em algum dia · limite '+M(L.ruinAt),'var(--loss)',`Em ${L.ruined} das ${runs} simulações a banca ficou abaixo de ${M(L.ruinAt)} em algum momento (mesmo que depois tenha se recuperado).`)}${L.goal?ring('smg','Atingir a meta',L.reached/runs*100,L.reachMed?`~${L.reachMed} dias (mediana)`:'nenhuma chegou','#f2b544',`Em ${L.reached} das ${runs} simulações a banca chegou à meta.`):ring('smd','Queda máxima típica',L.ddMed*100,'maior queda a partir do topo','#a78bfa','Em cada simulação mede a maior queda desde o ponto mais alto da banca; este é o valor do meio (mediana). 100% = a simulação típica perdeu tudo o que tinha no topo.')}</div>`;
+ sm53lay(el);if(!el._ro53&&typeof ResizeObserver==='function'){let w0=0;el._ro53=new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w&&w!==w0){w0=w;sm53lay(el)}});el._ro53.observe(el)}}
+/* Rótulos do painel: em ordem da esquerda p/ a direita, cada um vai para a 1ª faixa livre (alternando acima/abaixo);
+   se precisar de 2º nível, a barra desce/a caixa cresce. Rótulos não saem da caixa (presos nas bordas). */
+function sm53lay(el){const tr=el.querySelector('.sm53track');if(!tr)return;const TW=tr.clientWidth;if(!TW)return;
+ const ms=[...tr.querySelectorAll('.sm53m')].map(m=>({m,s:m.querySelector('span'),x:parseFloat(m.style.left)/100*TW}));
+ ms.forEach(o=>{o.w=o.s.offsetWidth});ms.sort((a,b)=>a.x-b.x||(a.m.classList.contains('start')?-1:1));
+ const occ={u0:[],d0:[],u1:[],d1:[]},G=10;let side='u';
+ tr.querySelectorAll('.sm53line em').forEach(e=>{const x=parseFloat(e.parentNode.style.left)/100*TW,w=e.offsetWidth;occ.u0.push([x-14,x-14+w])});
+ ms.forEach(o=>{const l=Math.max(-8,Math.min(TW-o.w+8,o.x-o.w/2));o.l=l;const oth=side==='u'?'d':'u',order=[side+'0',oth+'0',side+'1',oth+'1'];
+  o.ln=order.find(k=>occ[k].every(([a,b])=>l+o.w+G<=a||l>=b+G))||'d1';occ[o.ln].push([l,l+o.w]);side=o.ln[0]==='u'?'d':'u'});
+ const nu=occ.u1.length?2:1,nd=occ.d1.length?2:1,LH=32,BT=52+(nu-1)*LH;tr.style.height=(BT+66+(nd-1)*LH)+'px';
+ tr.querySelector('.sm53bar').style.top=BT+'px';tr.querySelectorAll('.sm53line').forEach(x=>x.style.top=(BT-12)+'px');
+ ms.forEach(o=>{const up=o.ln[0]==='u',k=+o.ln[1],top=up?BT-52-k*LH:BT+26+k*LH;o.m.classList.toggle('up',up);
+  Object.assign(o.s.style,{top:top+'px',left:(o.l-o.x)+'px',transform:'none'});o.m.querySelector('i').style.top=(BT-8)+'px';
+  const u=o.m.querySelector('u');if(k){u.hidden=false;Object.assign(u.style,up?{top:(top+30)+'px',height:(BT-8-top-30)+'px'}:{top:(BT+22)+'px',height:(top-BT-22)+'px'})}else u.hidden=true})}
+
 
 const wrap=(name,fn)=>{const o=window[name];if(typeof o!=='function'||o.__og53)return;const w=function(){const r=o.apply(this,arguments);try{fn()}catch(e){}return r};w.__og53=1;window[name]=w;try{eval(name+'=w')}catch(e){}};
 function go(){
