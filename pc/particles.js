@@ -137,7 +137,7 @@ if(typeof document==='undefined'&&typeof self!=='undefined'&&typeof postMessage=
   if(BP.length)back(dt);
   raf=RAF(loop);
  }
- /* v53dk: rastro/poeira do mouse ("camada de trás") também aqui: a página só manda as partículas novas.
+ /* v53dl: rastro/poeira do mouse ("camada de trás") também aqui: a página só manda as partículas novas.
     Antes havia um 2º canvas de tela cheia (#fxB53) desenhado pela página a cada quadro enquanto o mouse andava. */
  const BP=[],BSP=new Map();
  function back(dt){
@@ -341,7 +341,7 @@ const PFX=(()=>{
   if(layer===front)kick();else if(typeof fxKick==='function')fxKick();
  }
  const backCount=()=>back.ps.length;
- /* v53dk: com o fundo no worker, a camada de trás vai para lá (sink recebe as partículas novas). */
+ /* v53dl: com o fundo no worker, a camada de trás vai para lá (sink recebe as partículas novas). */
  let sink=null;const setSink=fn=>{sink=typeof fn==='function'?fn:null;if(sink)back.ps.length=0};
  /* Configuração efetiva de um efeito (com os padrões e a migração do antigo "Estilo"). */
  function cfg(k){

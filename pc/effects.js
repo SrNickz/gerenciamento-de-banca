@@ -135,7 +135,7 @@ document.addEventListener('visibilitychange',()=>{if(FX.wk){fxWRun();return}if(d
 /* ---------- v53dj: fundo animado no worker ----------
    O canvas #fx é entregue ao worker (particles.js carregado como worker) com transferControlToOffscreen: o worker desenha e
    entrega o quadro direto ao compositor, sem passar pela página. As partículas da "camada de trás" (rastro/poeira do mouse)
-   nascem na página e são enviadas ao worker, que as desenha no mesmo canvas do fundo (v53dk). */
+   nascem na página e são enviadas ao worker, que as desenha no mesmo canvas do fundo (v53dl). */
 function fxWorkerStart(c){
  try{
   if(!c||typeof c.transferControlToOffscreen!=='function'||typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return false;
@@ -160,9 +160,9 @@ function fxWorkerFail(){
  perfCanvasSize();FX._key=null;fxStart();
 }
 function fxWCfg(){if(!FX.wk)return;const m={f:fxCfg(),cols:(fxCols()||[]).slice(0,3),mode:S?.set?.perf||'smooth'};const k=JSON.stringify(m);if(k!==FX.wcfg){FX.wcfg=k;FX.wk.postMessage(m)}}
-// v53dk: o worker fica "ligado" sempre que a página aparece; ele mesmo para quando não há fundo nem partícula.
+// v53dl: o worker fica "ligado" sempre que a página aparece; ele mesmo para quando não há fundo nem partícula.
 function fxWRun(){if(!FX.wk)return;const want=!document.hidden&&!DLG_OPEN;if(want!==FX.wrun){FX.wrun=want;FX.wk.postMessage({run:want,clear:!fxCfg().on})}}
-/* v53dk: rastro/poeira do mouse (camada de trás) desenhados no worker, junto com o fundo, no MESMO canvas.
+/* v53dl: rastro/poeira do mouse (camada de trás) desenhados no worker, junto com o fundo, no MESMO canvas.
    A v53dj usava um 2º canvas de tela cheia (#fxB53) desenhado pela página a cada quadro enquanto o mouse andava:
    mais uma camada de tela inteira para a placa de vídeo e trabalho na página bem na hora do hover. */
 const FXW_SPR=new WeakMap();let FXW_SID=0;
@@ -554,7 +554,7 @@ new MutationObserver(dlgSync).observe(document.body,{subtree:true,attributes:tru
   }
   for(const a of MINE){const el=a.effect&&a.effect.target;if(!el||!el.isConnected||a.playState==='idle')MINE.delete(a)}
  }
- /* v53dk: o que APARECE volta a animar na hora (no mesmo instante da mudança, sem varredura e sem esperar);
+ /* v53dl: o que APARECE volta a animar na hora (no mesmo instante da mudança, sem varredura e sem esperar);
     o que SOME só é pausado depois, com a página quieta (requestIdleCallback). A v53dj fazia as duas coisas na mesma
     varredura 110–560 ms depois de trocar de aba: bem no meio da entrada da aba e do hover, dezenas de animações eram
     retomadas de uma vez e o document.getAnimations() recalculava o estilo de tudo que anima. */
