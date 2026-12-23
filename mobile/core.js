@@ -81,7 +81,7 @@ const seed=()=>applyDefaultProfileToState(baseSeed(),{keepRecords:false});
 /* v53di: MODO POKER = o mesmo site inteiro com registros próprios.
    Registros (jogos, operações, depósitos, saques, metas, diário, rotina, stops) ficam em banca3-poker;
    aparência e preferências continuam em banca3, divididas entre os dois modos. */
-const MODO_PK=document.documentElement.dataset.modo==='poker',KEY_PK='banca3-poker',RECS=['games','ops','dep','wd','goals','periodGoals','diary','gl','plan'];
+const MODO_PK=document.documentElement.dataset.modo==='poker',KEY_PK='banca3-poker',RECS=['games','ops','dep','wd','goals','periodGoals','diary','gl','plan','bonus'];
 function pkRecSeed(){return{games:[{id:'poker',name:'Poker',init:0}],ops:[],dep:[],wd:[],goals:{},periodGoals:[],diary:[],gl:{wk:0,mo:0,dd:0},plan:PLAN0(),lim:{w:{m:'%',v:10},l:{m:'%',v:20}},gm:'all'}}
 /* Converte uma vez as sessões da tela antiga de poker (banca-poker-v1) em operações. */
 function pkMigra(r){try{const p=JSON.parse(localStorage.getItem('banca-poker-v1'));const ss=p&&Array.isArray(p.s)?p.s.filter(x=>x&&x.id&&/^\d{4}-\d\d-\d\d$/.test(x.d||'')):[];if(!ss.length)return false;
@@ -92,7 +92,7 @@ function pkMigra(r){try{const p=JSON.parse(localStorage.getItem('banca-poker-v1'
  return true}catch(_){return false}}
 function pkRecs(){try{const p=JSON.parse(localStorage.getItem(KEY_PK));if(p&&Array.isArray(p.ops))return p}catch(_){}const r=pkRecSeed();pkMigra(r);return r}
 /* Junta: preferências de banca3 + registros do poker. */
-function pkJunta(b){const r=pkRecs(),p={...b,set:{...(b.set||{})}};RECS.forEach(k=>{if(r[k]!==undefined)p[k]=r[k]});const l=r.lim||{};if(l.w)p.set.w=l.w;if(l.l)p.set.l=l.l;p.set.gm=r.gm||'all';return p}
+function pkJunta(b){const r=pkRecs(),p={...b,set:{...(b.set||{})}};RECS.forEach(k=>{if(r[k]!==undefined)p[k]=r[k];else if(k==='bonus')delete p[k]});const l=r.lim||{};if(l.w)p.set.w=l.w;if(l.l)p.set.l=l.l;p.set.gm=r.gm||'all';return p}
 /* Separa para gravar: registros do poker em banca3-poker, preferências em banca3 sem tocar nos registros do Bac Bo. */
 function pkSepara(st){const r={v:1};RECS.forEach(k=>r[k]=st[k]);r.lim={w:st.set.w,l:st.set.l};r.gm=st.set.gm;let b=null;try{b=JSON.parse(localStorage.getItem(KEY))}catch(_){}
  if(!b||!b.ops){b=applyDefaultProfileToState(baseSeed(),{keepRecords:false});b.games=[{id:'bacbo',name:'Meu jogo',init:0}]}
@@ -142,6 +142,8 @@ function validBackupShape(p){
  for(const g of p.games){if(!isRecord(g)||!validId(g.id)||typeof g.name!=='string'||g.name.length>180||!validNumberOrEmpty(g.init||0))return false}
  for(const op of p.ops){if(!isRecord(op)||!validId(op.id)||!validDate(op.d)||!validId(op.g)||!isRecord(op.w)||!isRecord(op.l)||!validNumberOrEmpty(op.b??'')||!validNumberOrEmpty(op.f??'')||!validNumberOrEmpty(op.w.v)||!validNumberOrEmpty(op.l.v)||!validTime(op.h1)||!validTime(op.h2))return false}
  for(const k of ['dep','wd'])for(const row of p[k]||[]){if(!isRecord(row)||!validId(row.id)||!validDate(row.d)||!validTime(row.t)||!validNumberOrEmpty(row.v))return false}
+ if(p.bonus!==undefined&&(!Array.isArray(p.bonus)||p.bonus.length>25000))return false;
+ for(const row of p.bonus||[]){if(!isRecord(row)||!validId(row.id)||!validDate(row.d)||!['dia','sem','mes'].includes(row.t)||!validId(row.g)||!validNumberOrEmpty(row.v)||(row.cd!==undefined&&!validDate(row.cd))||(row.af!==undefined&&row.af!==''&&!validId(row.af)))return false}
  for(const row of p.diary||[]){if(!isRecord(row)||!validId(row.id)||!validDate(row.d)||
     typeof (row.n||'')!=='string'||(row.n||'').length>200000)return false}
  for(const row of p.periodGoals||[]){
@@ -206,9 +208,18 @@ const V=()=>S.set.gm==='all'?R:R.filter(r=>r.g.id===S.set.gm),G=()=>S.set.gm==='
 // e ordem de criação para operações feitas no mesmo minuto.
 function operationClock(o){return o.h1||o.ps||o.h2||''}
 function operationCompare(a,b,index){return a.d.localeCompare(b.d)||operationClock(a).localeCompare(operationClock(b))||((index.get(a.id)??0)-(index.get(b.id)??0))}
-function calc(){const out=[],idx=new Map(S.ops.map((o,i)=>[o.id,i]));S.games.forEach(g=>{let prev=null;S.ops.filter(o=>o.g===g.id).sort((a,b)=>operationCompare(a,b,idx)).forEach(o=>{
-const auto=prev?prev.next:+g.init,bank=o.manualBank!==undefined&&o.manualBank!==null?+o.manualBank:(o.b===''||o.b==null||!Number.isFinite(+o.b)?auto:+o.b),ml=o.w.m==='%'?bank*o.w.v/100:+o.w.v,mp=o.l.m==='%'?bank*o.l.v/100:+o.l.v,closed=o.f!=='',cur=closed?+o.f:bank,pl=closed?cur-(o.pnlBasis!==undefined?+o.pnlBasis:bank):0;
-const r={o,g,auto,bank,ml,mp,alvo:bank+ml,lim:bank-mp,closed,cur,pl,next:o.summaryCarry!==undefined&&o.summaryCarry!==null?+o.summaryCarry:(closed&&o.balanceAfterFinal?bank:cur)};
+/* v53dm: BÔNUS (S.bonus) = rakeback do dia, bônus da semana e bônus do mês. Não é operação: não entra em acerto, sequência nem metas.
+   {id, d: dia dentro do período, t:'dia'|'sem'|'mes', g: jogo, v: valor, bk:1 soma na banca, af: operação depois da qual o dinheiro entrou, cd: dia do lançamento} */
+const BN=()=>(S.bonus||[]).filter(b=>S.set.gm==='all'?S.games.some(g=>g.id===b.g):b.g===S.set.gm);
+const bnSum=f=>sum((f?BN().filter(f):BN()).map(b=>+b.v||0));
+const bnRng=()=>bnSum(b=>(!S.rng.from||b.d>=S.rng.from)&&(!S.rng.to||b.d<=S.rng.to));
+const wkKey=d=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()-(t.getDay()+6)%7);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+let BN0=new Map(); // bônus que entrou antes de qualquer operação do jogo (soma na banca inicial)
+function calc(){const out=[],idx=new Map(S.ops.map((o,i)=>[o.id,i]));BN0=new Map();S.games.forEach(g=>{let prev=null;const L=S.ops.filter(o=>o.g===g.id).sort((a,b)=>operationCompare(a,b,idx)),bnAt=new Map();
+for(const b of S.bonus||[]){if(!b.bk||b.g!==g.id)continue;let a=L.find(o=>o.id===b.af);if(!a&&b.af)a=L.filter(o=>o.f!==''&&o.d<=(b.cd||b.d)).at(-1);if(a)bnAt.set(a.id,(bnAt.get(a.id)||0)+(+b.v||0));else BN0.set(g.id,(BN0.get(g.id)||0)+(+b.v||0))}
+L.forEach(o=>{
+const auto=prev?prev.next:+g.init+(BN0.get(g.id)||0),bank=o.manualBank!==undefined&&o.manualBank!==null?+o.manualBank:(o.b===''||o.b==null||!Number.isFinite(+o.b)?auto:+o.b),ml=o.w.m==='%'?bank*o.w.v/100:+o.w.v,mp=o.l.m==='%'?bank*o.l.v/100:+o.l.v,closed=o.f!=='',cur=closed?+o.f:bank,pl=closed?cur-(o.pnlBasis!==undefined?+o.pnlBasis:bank):0;
+const r={o,g,auto,bank,ml,mp,alvo:bank+ml,lim:bank-mp,closed,cur,pl,next:o.summaryCarry!==undefined&&o.summaryCarry!==null?+o.summaryCarry:(closed&&o.balanceAfterFinal?bank:cur)};r.bn=bnAt.get(o.id)||0;r.next+=r.bn;
 r.st=o.statusLock&&closed?o.statusLock:!closed&&!pl?'open':ml>0&&pl>=ml?'win':mp>0&&pl<=-mp?'loss':pl>0?'plus':pl<0?'minus':'even';
 r.dist=bank>0?(r.st==='win'?(cur-r.alvo)/bank*100:r.st==='loss'?(cur-r.lim)/bank*100:null):null;prev=r;out.push(r)})});
 R=out.sort((a,b)=>operationCompare(a.o,b.o,idx))}
@@ -233,7 +244,7 @@ function bankOf(gs,rs=R){
   for(const row of rs)last.set(row.g.id,row.next);
   if(rs===R){BANK_CACHE_ROWS=rs;BANK_CACHE_LAST=last}
  }
- return sum(gs.map(g=>last.has(g.id)?last.get(g.id):+g.init));
+ return sum(gs.map(g=>last.has(g.id)?last.get(g.id):+g.init+(BN0.get(g.id)||0)));
 }
 const endB=gs=>bankOf(gs,S.rng.to?R.filter(r=>r.o.d<=S.rng.to):R),startB=gs=>sum(gs.map(g=>{const f=R.find(r=>r.g.id===g.id&&(!S.rng.from||r.o.d>=S.rng.from));return f?f.bank:bankOf([g])}));
 const LBL={win:'🚀 PASSOU DO WIN',loss:'☠️ PASSOU DO LOSS',plus:'📈 Lucro abaixo da meta',minus:'📉 Prejuízo dentro do limite',even:'➖ Zerado',open:'⏳ Em andamento'};

@@ -240,11 +240,12 @@ function saveSummaryBankEdit(){
  const gameTarget=bankOf([game])+delta;
  if(gameTarget<-.005){toast('O ajuste tornaria negativo o saldo de '+game.name+'. Selecione o jogo individualmente para ajustar.');input.focus();return}
  if(last&&last.g.id===game.id){
-  if(last.closed){last.o.summaryCarry=Math.max(0,+gameTarget.toFixed(2));}
-  else{last.o.manualBank=Math.max(0,+gameTarget.toFixed(2));delete last.o.summaryCarry;}
+  const alvoOp=gameTarget-(last.bn||0); // o bônus já lançado continua somado por fora
+  if(last.closed){last.o.summaryCarry=+alvoOp.toFixed(2);}
+  else{last.o.manualBank=Math.max(0,+alvoOp.toFixed(2));delete last.o.summaryCarry;}
  }else{
   // Sem operações, não existe lucro ou prejuízo a preservar.
-  game.init=Math.max(0,+gameTarget.toFixed(2));
+  game.init=+(gameTarget-(BN0.get(game.id)||0)).toFixed(2);
  }
  upd();
  const displayed=$(`.op[data-id="${last?.o.id||''}"] [data-f="b"]`);

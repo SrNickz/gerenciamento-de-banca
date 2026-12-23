@@ -1,7 +1,7 @@
 /* Controle de Banca · render.js
    Renderização: árvore de operações, indicadores, resumos, fluxo de caixa, jogos e gráficos.
    Os arquivos são carregados em ordem pelo index.html e compartilham o escopo global. */
-const sec=(key,lv,label,inner,date)=>{const accent=lv===1?'var(--bank)':lv===2?'var(--month-'+key.slice(6,8)+')':lv===3?'var(--win)':'var(--ok)';return `<section class="mg lv${lv}${COL.has(key)?' col':''}" style="--head-accent:${accent};--op-accent:${accent}"><div class="mh lv${lv}" data-mo="${key}">${label}<span class="dots"></span><span class="mst"></span>${lv===3?`<button class="mini" data-ad="${date}">+ operação</button>`:''}<i class="chev">▾</i><button type="button" class="mini trash" data-trash="grp" data-arm-label="✓" title="${lv===1?'Excluir todas as operações deste ano':lv===2?'Excluir todas as operações deste mês':'Excluir todas as operações deste dia'}" aria-label="Excluir operações do grupo">🗑</button></div><div class="mc2"><div class="mcw"${COL.has(key)?' data-lazy="1"':''}>${COL.has(key)?'':typeof inner==='function'?inner():inner}</div></div></section>`};
+const sec=(key,lv,label,inner,date)=>{const accent=lv===1?'var(--bank)':lv===2?'var(--month-'+key.slice(6,8)+')':lv===3?'var(--win)':'var(--ok)';return `<section class="mg lv${lv}${COL.has(key)?' col':''}" style="--head-accent:${accent};--op-accent:${accent}"><div class="mh lv${lv}" data-mo="${key}">${label}<span class="dots"></span><span class="mst"></span>${lv===3?`<button class="mini" data-ad="${date}">+ operação</button><button type="button" class="mini bn53b" data-bn53="dia" data-bnd="${date}" title="Lançar o rakeback deste dia">+ rakeback</button>`:lv===2?`<button type="button" class="mini bn53b" data-bn53="mes" data-bnd="${key.slice(1)}" title="Lançar o bônus deste mês">+ bônus</button>`:''}<i class="chev">▾</i><button type="button" class="mini trash" data-trash="grp" data-arm-label="✓" title="${lv===1?'Excluir todas as operações deste ano':lv===2?'Excluir todas as operações deste mês':'Excluir todas as operações deste dia'}" aria-label="Excluir operações do grupo">🗑</button></div><div class="mc2"><div class="mcw"${COL.has(key)?' data-lazy="1"':''}>${COL.has(key)?'':typeof inner==='function'?inner():inner}</div></div></section>`};
 /* v28 — Grupos recolhidos (ano/mês/dia) não têm conteúdo no DOM: o cabeçalho (com resumo e quadradinhos)
    é desenhado, mas os filhos só são criados quando o grupo é aberto (ensureGroupContent) e são descartados
    quando ele termina de recolher. Com 2 anos de histórico isso reduz a aba Operações de ~29 mil para
@@ -28,7 +28,10 @@ const MONTH_LABEL=new Map();
 function monthLabel(k){let s=MONTH_LABEL.get(k);if(!s){s=new Date(k+'-01T12:00').toLocaleDateString('pt-BR',{month:'long'});MONTH_LABEL.set(k,s)}return s}
 const opsDayInner=D=>D.rs.map((r,i)=>row(r,i,D.rs.length)).join('');
 const opsDaySec=D=>sec('d'+D.k,3,`<b>${D.k.slice(8)}</b><small>${DOW[new Date(D.k+'T12:00').getDay()]} · ${D.k.slice(5,7)}/${D.k.slice(0,4)}</small>`,()=>opsDayInner(D),D.k);
-const opsMonthInner=M=>M.ds.map(opsDaySec).join('');
+/* v53dm: faixa da semana (segunda a domingo) entre os dias, com o resultado da semana e o bônus semanal */
+const wkEnd=w=>{const t=new Date(w+'T12:00');t.setDate(t.getDate()+6);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const opsWeekRow=(w,m)=>`<div class="wk53" data-wk="${w}" data-wm="${m}"><small>Semana</small><b class="wk53d">${fd(w)} – ${fd(wkEnd(w))}</b><span class="wk53s"></span><button type="button" class="mini bn53b" data-bn53="sem" data-bnd="${w}" data-bnm="${m}" title="Lançar o bônus desta semana">+ bônus</button></div>`;
+const opsMonthInner=M=>M.ds.map((D,i)=>{const w=wkKey(D.k);return(!i||wkKey(M.ds[i-1].k)!==w?opsWeekRow(w,M.k):'')+opsDaySec(D)}).join('');
 const opsMonthSec=M=>sec('m'+M.k,2,`<b>${monthLabel(M.k)}</b>`,()=>opsMonthInner(M));
 const opsYearInner=Y=>Y.ms.map(opsMonthSec).join('');
 const opsYearSec=Y=>sec('y'+Y.k,1,`<b>${Y.k}</b>`,()=>opsYearInner(Y));
@@ -75,6 +78,7 @@ function operationRenderSignature(r){
 function operationTreeKey(node){
  if(node.matches?.('.mg'))return 'group:'+node.querySelector(':scope > .mh')?.dataset.mo;
  if(node.matches?.('.op'))return 'op:'+node.dataset.id;
+ if(node.matches?.('.wk53'))return 'wk:'+node.dataset.wm+node.dataset.wk;
  return null;
 }
 function reconcileOperationChildren(parent,nextParent){
@@ -111,6 +115,7 @@ function reconcileOperationChildren(parent,nextParent){
    node.classList.toggle('open',OPEN.has(node.dataset.id));
    const counter=next.querySelector('.dt small'),oldCounter=node.querySelector('.dt small');
    if(counter&&oldCounter&&oldCounter.textContent!==counter.textContent)oldCounter.textContent=counter.textContent;
+  }else if(node?.matches('.wk53')){/* a faixa da semana é atualizada em updMonths */
   }else node=next;
   // insertBefore só move quando a ordem mudou; nós inalterados não saem do DOM.
   if(node!==cursor)parent.insertBefore(node,cursor?.parentElement===parent?cursor:null);
@@ -144,14 +149,17 @@ function updMonths(){
  const nextDotStates=new Map(),nextLocations=new Map();
  // Agrega os resultados por ano/mês/dia em um só percurso.
  // Antes cada cabeçalho percorria TODAS as operações de novo.
- const groups=new Map();
+ const groups=new Map(),wkOf=new Map(),bns=BN();
+ /* v53dm: total = operações + bônus; o dia só recebe o rakeback dele, a semana recebe rakeback + bônus semanal, mês e ano recebem tudo */
+ const bnOf=key=>{const k=key.slice(1),l=key[0]==='d'?bns.filter(b=>b.t==='dia'&&b.d===k):key[0]==='w'?bns.filter(b=>b.t!=='mes'&&b.d>=k&&b.d<=wkEnd(k)):bns.filter(b=>b.d.startsWith(k));return sum(l.map(b=>+b.v||0))};
+ const bnTag=v=>v?`<span class="bn53t" title="Bônus já somado no total">+${money(v)}</span>`:'';
  for(const r of V()){
-  const date=r.o.d,keys=['y'+date.slice(0,4),'m'+date.slice(0,7),'d'+date];
+  const date=r.o.d,keys=['y'+date.slice(0,4),'m'+date.slice(0,7),'d'+date,'w'+(wkOf.get(date)||(wkOf.set(date,wkKey(date)),wkOf.get(date)))];
   for(const key of keys){let a=groups.get(key);if(!a){a=[];groups.set(key,a)}a.push(r)}
  }
  $$('.mh').forEach(h=>{
-  const key=h.dataset.mo,rows=groups.get(key)||[],s=ST(ACT(rows));
-  const info=`<span>${rows.length} op.</span><span class="${cls(s.tot)}">${money(s.tot)}</span>`+(key[0]==='d'?'':`<span>${pct(s.hit)} de acerto</span>`);
+  const key=h.dataset.mo,rows=groups.get(key)||[],s=ST(ACT(rows)),bn=bnOf(key),tt=s.tot+bn;
+  const info=`<span>${rows.length} op.</span>${bnTag(bn)}<span class="${cls(tt)}">${money(tt)}</span>`+(key[0]==='d'?'':`<span>${pct(s.hit)} de acerto</span>`);
   const status=h.querySelector('.mst');if(status&&status.innerHTML!==info)status.innerHTML=info;
   const dotBox=h.querySelector('.dots');
   const fresh=h.dataset.fresh==='1';if(fresh)queueMicrotask(()=>delete h.dataset.fresh);
@@ -196,6 +204,7 @@ function updMonths(){
    desired.forEach(dot=>{if(dot._room){dot._room=false;growDotRoom(dot)}});
   }
  });
+ $$('#ops .wk53').forEach(el=>{const key='w'+el.dataset.wk,rows=groups.get(key)||[],bn=bnOf(key),tt=sum(ACT(rows).map(r=>r.pl))+bn,h=`<span>${rows.length} op.</span>${bnTag(bn)}<b class="${cls(tt)}">${money(tt)}</b>`,box=el.querySelector('.wk53s');if(box&&box._h!==h){box._h=h;box.innerHTML=h}});
  DOT_STATES.clear();for(const [k,v] of nextDotStates)DOT_STATES.set(k,v);
  DOT_LOCATIONS.clear();for(const [k,v] of nextLocations)DOT_LOCATIONS.set(k,v);DOT_REPLAY.clear();
 }
@@ -299,10 +308,10 @@ function rGeral(){const a=ACTR(),s=ST(a),gs=G(),ini=startB(gs),bank=endB(gs),lb=
 const sa=ST(ACT()),b0=bankOf(G()),i0=sum(G().map(g=>+g.init));
 const current=V().at(-1),adjusted=!!(current&&(current.o.summaryCarry!==undefined||current.o.manualBank!==undefined));
 const summaryBank=`<div class="card summary-bank-card"><div class="summary-bank-head"><span>Banca atual</span><button type="button" class="summary-bank-pencil" data-summary-bank-edit title="Editar o saldo atual sem contabilizar ganho ou perda" aria-label="Editar banca atual">✎</button></div><b id="summaryBankAmount" class="${cls(b0-i0)}">${money(b0)}</b><div class="summary-bank-editor" id="summaryBankEditor" hidden><input id="summaryBankInput" type="number" step="any" min="0" inputmode="decimal" aria-label="Novo saldo da banca atual"><button data-summary-bank-save type="button" title="Salvar ajuste do saldo" aria-label="Salvar novo saldo">✓</button><button data-summary-bank-cancel type="button" title="Cancelar edição" aria-label="Cancelar edição">×</button></div>${adjusted?'<small class="summary-bank-note">Saldo ajustado manualmente</small>':''}</div>`;
-const opSum=$('#opSum'),sumSig=JSON.stringify([S.set.gm,S.set.cy,b0,i0,sa.tot,sa.n,sa.days,sa.hit,adjusted]);
-if(opSum._renderSig!==sumSig){opSum._renderSig=sumSig;opSum.innerHTML=summaryBank+card('Lucro/Prejuízo',money(sa.tot),cls(sa.tot))+card('Dias operados',sa.days,'',`${sa.n} operação(ões)`)+card('Taxa de acerto',pct(sa.hit),'','das operações')}
-const kpi=$('#kpi'),kpiSig=JSON.stringify([S.set.cy,S.set.gm,S.rng.from,S.rng.to,ini,bank,s.tot,s.n,s.days,s.posD,s.nw,s.nl,s.hit,s.bestD,s.worstD,s.sw,s.sl]);
-if(kpi._renderSig!==kpiSig){kpi._renderSig=kpiSig;kpi.innerHTML=card(lb,money(bank),cls(bank-ini),'início '+money(ini))+card('Lucro/Prejuízo',money(s.tot),cls(s.tot))+card('Retorno s/ banca inicial',pct(ini?(bank-ini)/ini*100:0),cls(bank-ini))+card('Dias operados',s.days,'',`${s.posD} positivos · ${s.negD} negativos`)+card('Operações',s.n,'',`${s.nw} com lucro · ${s.nl} com prejuízo`)+card('Taxa de acerto',pct(s.hit),'','das operações')+card('Melhor dia',money(s.bestD),'pos')+card('Pior dia',money(s.worstD),'neg')+card('Stop Win / Stop Loss',`${s.sw} / ${s.sl}`)}}
+const opSum=$('#opSum'),bnA=bnSum(),bnP=bnRng(),sumSig=JSON.stringify([S.set.gm,S.set.cy,b0,i0,sa.tot,sa.n,sa.days,sa.hit,adjusted,bnA]);
+if(opSum._renderSig!==sumSig){opSum._renderSig=sumSig;opSum.innerHTML=summaryBank+card('Lucro/Prejuízo',money(sa.tot+bnA),cls(sa.tot+bnA),bnA?'inclui '+money(bnA)+' de bônus':'')+card('Dias operados',sa.days,'',`${sa.n} operação(ões)`)+card('Taxa de acerto',pct(sa.hit),'','das operações')}
+const kpi=$('#kpi'),kpiSig=JSON.stringify([S.set.cy,S.set.gm,S.rng.from,S.rng.to,ini,bank,s.tot,s.n,s.days,s.posD,s.nw,s.nl,s.hit,s.bestD,s.worstD,s.sw,s.sl,bnP]);
+if(kpi._renderSig!==kpiSig){kpi._renderSig=kpiSig;kpi.innerHTML=card(lb,money(bank),cls(bank-ini),'início '+money(ini))+card('Lucro/Prejuízo',money(s.tot+bnP),cls(s.tot+bnP),bnP?'inclui '+money(bnP)+' de bônus':'')+card('Retorno s/ banca inicial',pct(ini?(bank-ini)/ini*100:0),cls(bank-ini))+card('Dias operados',s.days,'',`${s.posD} positivos · ${s.negD} negativos`)+card('Operações',s.n,'',`${s.nw} com lucro · ${s.nl} com prejuízo`)+card('Taxa de acerto',pct(s.hit),'','das operações')+card('Melhor dia',money(s.bestD),'pos')+card('Pior dia',money(s.worstD),'neg')+card('Stop Win / Stop Loss',`${s.sw} / ${s.sl}`)}}
 function rStats(){const v=V(),a=ACTR(),s=ST(a),gs=G(),ini=sum(gs.map(g=>+g.init)),bank=bankOf(gs),x=[...v].reverse().find(r=>!r.closed)||v[v.length-1];
 let h='<p class="mut">Sem operações neste filtro.</p>';
 if(x){const p=x.alvo>x.lim?Math.max(0,Math.min(100,(x.cur-x.lim)/(x.alvo-x.lim)*100)):0;
@@ -319,9 +328,10 @@ const flowSort=a=>{const [f,d]=S.fl.sort.split('-');return [...a].sort((x,y)=>(d
 function ledgerData(){
  const ev=[...S.dep.map(x=>({id:x.id,d:x.d,t:x.t||'00:00',v:+x.v||0,k:'dep',desc:'Depósito'})),
  ...S.wd.map(x=>({id:x.id,d:x.d,t:x.t||'00:00',v:-(+x.v||0),k:'wd',desc:'Saque'})),
- ...ACT(R).map(r=>({id:r.o.id,d:r.o.d,t:r.o.h2||r.o.h1||'12:00',v:r.pl,k:'pl',desc:'Resultado · '+r.g.name}))];
+ ...ACT(R).map(r=>({id:r.o.id,d:r.o.d,t:r.o.h2||r.o.h1||'12:00',v:r.pl,k:'pl',desc:'Resultado · '+r.g.name})),
+ ...(S.bonus||[]).filter(b=>S.games.some(g=>g.id===b.g)).map(b=>({id:b.id,d:b.d,t:'23:59',v:+b.v||0,k:'bn',desc:b.t==='dia'?'Rakeback':b.t==='sem'?'Bônus semanal':'Bônus mensal'}))];
  // Ordem estável mesmo em horários iguais.
- ev.sort((a,b)=>FD(a).localeCompare(FD(b))||({dep:0,pl:1,wd:2}[a.k]-{dep:0,pl:1,wd:2}[b.k]));
+ ev.sort((a,b)=>FD(a).localeCompare(FD(b))||({dep:0,pl:1,bn:1,wd:2}[a.k]-{dep:0,pl:1,bn:1,wd:2}[b.k]));
  let total=0;return ev.map(e=>({...e,total:total+=e.v}));
 }
 function ledgerVisible(){const mode=S.fl.type||'all';return ledgerData().filter(e=>inF(e)&&(mode==='all'||mode===e.k))}
@@ -335,7 +345,7 @@ function heatSty(v,score,kind){
 // A escala cumulativa é independente por tipo: depósitos e saques nunca se misturam.
 function heatMetrics(items){
  const chrono=[...items].sort((a,b)=>FD(a).localeCompare(FD(b))||String(a.id).localeCompare(String(b.id)));
- const maxKind={dep:0,wd:0,pl:0},totals={dep:0,wd:0,pl:0},cumulative=new Map();
+ const maxKind={dep:0,wd:0,pl:0,bn:0},totals={dep:0,wd:0,pl:0,bn:0},cumulative=new Map();
  chrono.forEach(e=>{totals[e.k]+=Math.abs(e.v);cumulative.set(e.id,totals[e.k]);maxKind[e.k]=Math.max(maxKind[e.k],Math.abs(e.v))});
  return {totals,maxKind,cumulative};
 }
@@ -348,8 +358,8 @@ let FLOW_LIMIT=120;
 function rFlow(){
  const rows=ledgerVisible(),all=ledgerData(),dp=flowSet('dep'),wd=flowSet('wd');
  const D=sum(dp.map(x=>+x.v||0)),W=sum(wd.map(x=>+x.v||0)),pls=ACT(R.filter(r=>inF({d:r.o.d}))).map(r=>r.pl),L=sum(pls);
- const net=D-W+L,draw=rows.reduce((acc,e)=>acc+(e.v<0?e.v:0),0),peak=Math.max(0,...rows.map(e=>e.v)),floor=Math.min(0,...rows.map(e=>e.v));
- $('#fcards').innerHTML=card('Saldo movimentado no período',money(net),cls(net),'depósitos − saques + resultados')+card('Entradas',money(D),'cash-dep',dp.length+' depósito(s)')+card('Retiradas',money(W),'cash-wd',wd.length+' saque(s)')+card('Resultado das operações',money(L),cls(L),pls.length+' operação(ões)')+card('Movimentos no extrato',rows.length)+card('Maior entrada',money(peak),'pos')+card('Maior saída',money(floor),'neg')+card('Saques / depósitos',pct(D?W/D*100:0));
+ const BL=sum((S.bonus||[]).filter(b=>S.games.some(g=>g.id===b.g)&&inF(b)).map(b=>+b.v||0)),net=D-W+L+BL,draw=rows.reduce((acc,e)=>acc+(e.v<0?e.v:0),0),peak=Math.max(0,...rows.map(e=>e.v)),floor=Math.min(0,...rows.map(e=>e.v));
+ $('#fcards').innerHTML=card('Saldo movimentado no período',money(net),cls(net),'depósitos − saques + resultados')+card('Entradas',money(D),'cash-dep',dp.length+' depósito(s)')+card('Retiradas',money(W),'cash-wd',wd.length+' saque(s)')+card('Resultado das operações',money(L),cls(L),pls.length+' operação(ões)')+(BL?card('Bônus',money(BL),'pos','rakeback, semanal e mensal'):'')+card('Movimentos no extrato',rows.length)+card('Maior entrada',money(peak),'pos')+card('Maior saída',money(floor),'neg')+card('Saques / depósitos',pct(D?W/D*100:0));
  // (o antigo resumo #fquick repetia os mesmos 4 valores dos cards acima: removido)
  $('#tdep').textContent='· '+dp.length+' · '+money(D);$('#twd').textContent='· '+wd.length+' · '+money(W);
  const metrics=heatMetrics(all);
@@ -357,7 +367,7 @@ function rFlow(){
  // Extrato longo: mostra os 120 primeiros e carrega mais sob demanda (tabelas enormes travavam a aba).
  const shown=sorted.slice(0,FLOW_LIMIT),more=sorted.length-shown.length;
  $('#fledger').innerHTML='<thead><tr><th>Data e hora</th><th>Movimento</th><th>Valor</th><th>Saldo acumulado</th></tr></thead><tbody>'+(
- shown.map(e=>{const val=e.v;return`<tr class="ledger-row" style="${heatSty(val,heatScore(e,metrics),e.k)}"><td>${fd(e.d)} · ${esc(e.t)}</td><td><span class="ledger-tag ${e.k}">${e.k==='dep'?'↗':e.k==='wd'?'↘':'◈'}</span> ${esc(e.desc)}</td><td class="${e.k==='dep'?'cash-dep':e.k==='wd'?'cash-wd':cls(e.v)}">${e.v>=0?'+ ':''}${money(e.v)}</td><td class="${cls(e.total)}">${money(e.total)}</td></tr>`}).join('')||'<tr><td colspan="4" class="mut">Nenhum lançamento no filtro escolhido.</td></tr>')+(more>0?`<tr class="ledger-more"><td colspan="4"><button type="button" data-ledger-more>Mostrar mais ${Math.min(200,more)} de ${more} lançamentos</button></td></tr>`:'')+'</tbody>';
+ shown.map(e=>{const val=e.v;return`<tr class="ledger-row" style="${heatSty(val,heatScore(e,metrics),e.k)}"><td>${fd(e.d)} · ${esc(e.t)}</td><td><span class="ledger-tag ${e.k}">${e.k==='dep'?'↗':e.k==='wd'?'↘':e.k==='bn'?'✦':'◈'}</span> ${esc(e.desc)}</td><td class="${e.k==='dep'?'cash-dep':e.k==='wd'?'cash-wd':cls(e.v)}">${e.v>=0?'+ ':''}${money(e.v)}</td><td class="${cls(e.total)}">${money(e.total)}</td></tr>`}).join('')||'<tr><td colspan="4" class="mut">Nenhum lançamento no filtro escolhido.</td></tr>')+(more>0?`<tr class="ledger-more"><td colspan="4"><button type="button" data-ledger-more>Mostrar mais ${Math.min(200,more)} de ${more} lançamentos</button></td></tr>`:'')+'</tbody>';
  $('#ftl').innerHTML=[...rows].reverse().slice(0,70).map(e=>`<div class="tl ${e.k==='wd'?'wd':'dp'}" style="${heatSty(e.v,heatScore(e,metrics),e.k)}"><span>${fd(e.d)} · ${esc(e.desc)}</span><b class="${e.k==='dep'?'cash-dep':e.k==='wd'?'cash-wd':cls(e.v)}">${e.v>=0?'+':''}${money(e.v)}</b><em>Σ ${money(e.total)}</em></div>`).join('')||'<p class="mut">Sem movimentações.</p>';
  const chart=CH.cFlowNet;if(chart){chart.data.labels=rows.map(e=>fd(e.d));chart.data.datasets=[{label:'Saldo de movimentações',data:rows.map(e=>e.total),borderColor:S.set.c.bank,backgroundColor:S.set.c.bank+'22',fill:true,tension:.24,pointBackgroundColor:rows.map(e=>e.total<0?S.set.c.loss:S.set.c.ok),pointRadius:rows.length>60?0:3}];chart.update('none')}
  flowHeat();

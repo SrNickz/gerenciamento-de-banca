@@ -692,7 +692,7 @@ function exampleLoad(key){
  // cópia de recuperação dos dados atuais (as 3 mais recentes ficam guardadas)
  try{localStorage.setItem('banca-backup-antes-exemplo-'+Date.now(),JSON.stringify(S));const ks=Object.keys(localStorage).filter(k=>k.startsWith('banca-backup-antes-exemplo-')).sort();ks.slice(0,Math.max(0,ks.length-3)).forEach(k=>localStorage.removeItem(k))}catch(_){toast('⚠ Sem espaço para a cópia de recuperação: baixe um backup antes.');return}
  const e=key==='simple'?{...exData(),wd:[],diary:[],periodGoals:[],goals:{},gl:{wk:0,mo:0,dd:0},plan:PLAN0()}:exampleFind(key);
- Object.assign(S,e);S.set.gm='all';SEEN.clear();COL.clear();OPEN.clear();
+ Object.assign(S,e);if(S.bonus)S.bonus=[];S.set.gm='all';SEEN.clear();COL.clear();OPEN.clear();
  all();save();flushSave();toast(`Exemplo “${EXAMPLES[key]?.name||'simples'}” carregado. Seus dados anteriores ficaram numa cópia de recuperação.`);
 }
 function examplesRender(){

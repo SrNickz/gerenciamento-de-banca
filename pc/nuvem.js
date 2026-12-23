@@ -246,12 +246,13 @@ function pkApply(d){
    No modo Poker o S tem os registros do poker e os do Bac Bo são lidos/gravados direto em banca3 (e vice-versa). */
 const BAC0=()=>({games:[{id:'bacbo',name:'Meu jogo',init:0}],ops:[],dep:[],wd:[],goals:{},periodGoals:[],diary:[],gl:{wk:0,mo:0,dd:0},set:{w:{m:'%',v:10},l:{m:'%',v:20},gm:'all'}});
 const recsOf=(st,lim)=>{const o={};for(const k of FIELDS)if(st[k]!==undefined)o[k]=clone(st[k]);o.limits={w:clone(lim&&lim.w||{m:'%',v:10}),l:clone(lim&&lim.l||{m:'%',v:20})};
- if(st.plan&&typeof PLAN0==='function'&&JSON.stringify(st.plan)!==JSON.stringify(PLAN0()))o.plan=clone(st.plan);return o};
+ if(st.plan&&typeof PLAN0==='function'&&JSON.stringify(st.plan)!==JSON.stringify(PLAN0()))o.plan=clone(st.plan);if(Array.isArray(st.bonus))o.bonus=clone(st.bonus);return o}; // v53dm: bonus = rakeback/bônus, só depois do 1º uso
 const bacRecs=()=>{if(!PKM)return recsOf(S,S.set);const b=getJSON('banca3',null);const x=b&&Array.isArray(b.ops)?b:BAC0();for(const k of FIELDS)if(x[k]===undefined)x[k]=BAC0()[k];return recsOf(x,x.set||{})};
 const pokRecs=()=>{if(PKM)return recsOf(S,S.set);const r=getJSON(PKB,null);return r&&Array.isArray(r.ops)?recsOf(r,r.lim||{}):null};
 const putRecs=(st,d,set)=>{for(const k of FIELDS)if(d[k]!==undefined)st[k]=clone(d[k]);
  if(d.limits){if(d.limits.w)set.w=clone(d.limits.w);if(d.limits.l)set.l=clone(d.limits.l)}
  if(d.plan&&typeof d.plan==='object'&&!Array.isArray(d.plan))st.plan=clone(d.plan);
+ if(Array.isArray(d.bonus))st.bonus=clone(d.bonus);
  if(set.gm&&set.gm!=='all'&&!(st.games||[]).some(g=>g.id===set.gm))set.gm='all'};
 function bacPut(d){if(!PKM){putRecs(S,d,S.set);return}
  const b=getJSON('banca3',null),x=b&&Array.isArray(b.ops)?b:BAC0();x.set=x.set||{};putRecs(x,d,x.set);
@@ -268,7 +269,7 @@ const extract=()=>{
  const pk=pkGet();if(pk){data.pk=Array.isArray(pk.s)?clone(pk.s):[];data.pkc=pk.c&&typeof pk.c==='object'&&!Array.isArray(pk.c)?clone(pk.c):{}}
  return data;
 };
-const hasRecords=d=>Boolean(d.pk?.length||(d.pkb&&typeof d.pkb==='object'&&hasRecords(d.pkb))||d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.periodGoals?.length||
+const hasRecords=d=>Boolean(d.pk?.length||(d.pkb&&typeof d.pkb==='object'&&hasRecords(d.pkb))||d.ops?.length||d.dep?.length||d.wd?.length||d.diary?.length||d.bonus?.length||d.periodGoals?.length||
  (d.games||[]).some(g=>Number(g.init)!==0)||Object.keys(d.goals||{}).length||Object.values(d.gl||{}).some(Boolean));
 const hash=d=>{const s=JSON.stringify(d);let a=2166136261,b=0x9e3779b9;
  for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b^s.charCodeAt(i),2246822519)}

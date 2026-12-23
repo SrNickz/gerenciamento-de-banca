@@ -122,7 +122,7 @@
     try{
       if(typeof S==='undefined'||typeof bankOf!=='function'||typeof G!=='function')return;
       const amount=bankOf(G());
-      const result=typeof ST==='function'&&typeof ACT==='function'?ST(ACT()).tot:0;
+      const result=typeof ST==='function'&&typeof ACT==='function'?ST(ACT()).tot+(typeof bnSum==='function'?bnSum():0):0;
       const format=typeof money==='function'?money:n=>String(n);
       if($('#mobileBalance'))$('#mobileBalance').textContent=format(amount);
       const profit=$('#mobileProfit');
