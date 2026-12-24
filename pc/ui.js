@@ -2472,10 +2472,11 @@ window.cfg53=later;
 })();
 
 
-/* v53dn bn53 — Bônus e rakeback, escondidos dentro da operação como o cronômetro: o presente ao lado do ⏱ abre o painel.
-   Rakeback do dia, bônus da semana (segunda a domingo) e do mês, a partir da data da operação.
+/* v53do bn53 — Bônus e rakeback: o presente ao lado de "+ Nova operação" abre o painel escondido na barra.
+   Rakeback do dia, bônus da semana (segunda a domingo) ou do mês; setas ou calendário escolhem o período.
    Os cálculos ficam em core.js (BN, bnSum, calc) e render.js (totais); aqui fica só o painel. */
 (()=>{
+const GIFT='<svg class="i53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2.2"/><rect x="3" y="7.5" width="18" height="3.8" rx="1.6"/><path d="M12 7.5v13"/><path d="M12 7.3C9.8 7.3 7.6 6.6 7.6 4.9c0-1.1.8-1.7 1.7-1.7 1.7 0 2.7 2.1 2.7 4.1Zm0 0c2.2 0 4.4-.7 4.4-2.4 0-1.1-.8-1.7-1.7-1.7-1.7 0-2.7 2.1-2.7 4.1Z"/></svg>';
 const T={dia:['Rakeback','dia'],sem:['Bônus','semana'],mes:['Bônus','mês']};
 const MS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2483,7 +2484,7 @@ const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+Stri
 const mv=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return iso(t)};
 const mEnd=ym=>iso(new Date(+ym.slice(0,4),+ym.slice(5,7),0,12));
 const min=(a,b)=>a<b?a:b;
-let st={t:'dia',d:'',g:'',id:''},op=null,dlg=null; // dlg: o painel (um só, muda de operação)
+let st={t:'dia',d:'',g:'',id:''},dlg=null; // dlg: o formulário do painel
 /* período do lançamento: chave e nome */
 const per=(t,d)=>t==='dia'?d:t==='sem'?wkKey(d):d.slice(0,7);
 const nome=(t,d)=>{const h=today();if(t==='dia')return d===h?'Hoje':d===mv(h,-1)?'Ontem':fd(d)+'/'+d.slice(0,4);
@@ -2499,23 +2500,27 @@ const doPer=()=>BN().filter(b=>b.t===st.t&&per(b.t,b.d)===per(st.t,st.d));
 function make(){
  dlg=document.createElement('form');dlg.noValidate=true;
  dlg.innerHTML=`<div class="bn53seg" role="group" aria-label="Tipo">${Object.entries(T).map(([k,[a,b]])=>`<button type="button" data-bnt="${k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
- <div class="bn53p"><button type="button" data-bnn="-1" aria-label="Período anterior">‹</button><strong aria-live="polite"></strong><button type="button" data-bnn="1" aria-label="Próximo período">›</button></div>
+ <div class="bn53p"><button type="button" data-bnn="-1" aria-label="Período anterior">‹</button><button type="button" class="bn53d" data-bnc title="Escolher no calendário"><strong aria-live="polite"></strong><input type="date" tabindex="-1" aria-hidden="true"></button><button type="button" data-bnn="1" aria-label="Próximo período">›</button></div>
+ <select class="bn53g" aria-label="Jogo"></select>
  <label class="bn53v"><span>R$</span><input id="bn53v" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Valor"></label>
  <button type="submit" class="primary bn53ok"></button>
  <div class="bn53f"><label class="bn53k"><input type="checkbox" id="bn53k"><span>Somar na banca</span></label><div class="bn53l"></div></div>`;
  dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
-  if(D.bnt){st.t=D.bnt;novo();st.d=base();paint()}
+  if(D.bnt){st.t=D.bnt;novo();st.d=anda(st.t,today(),0);paint()}
+  else if('bnc' in D){const i=b.querySelector('input');i.type=st.t==='mes'?'month':'date';const c=st.t==='mes'?7:10;i.max=today().slice(0,c);i.value=st.d.slice(0,c);try{i.showPicker()}catch(_){i.focus()}}
   else if(D.bnn){st.d=anda(st.t,st.d,+D.bnn);novo();paint()}
   else if(D.bne){const x=(S.bonus||[]).find(y=>y.id===D.bne);if(!x)return;st.id=x.id;st.g=x.g;dlg.querySelector('#bn53v').value=String(x.v).replace('.',',');dlg.querySelector('#bn53k').checked=!!x.bk;paint();dlg.querySelector('#bn53v').focus()}
   else if(D.bndel){if(!D.sure){D.sure='1';b.textContent='✓';b.title='Clique de novo para excluir';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.title='Excluir'}},3000);return}
    S.bonus=(S.bonus||[]).filter(y=>y.id!==D.bndel);if(st.id===D.bndel)novo();muda('Bônus excluído')}});
+ dlg.querySelector('.bn53d input').addEventListener('change',e=>{const v=e.target.value;if(!v)return;st.d=anda(st.t,min(v.length===7?v+'-01':v,today()),0);novo();paint()});
+ dlg.querySelector('.bn53g').addEventListener('change',e=>{st.g=e.target.value});
  dlg.addEventListener('submit',e=>{e.preventDefault();grava()});
- /* os campos do painel não são campos da operação */
+ /* os campos do painel não são campos do site */
  for(const t of ['click','input','change','submit'])dlg.addEventListener(t,e=>e.stopPropagation());
 }
-/* data do lançamento a partir da operação; semana que vira o mês conta no mês da operação */
-const base=()=>{const d=min(op.d,today());return st.t==='dia'?d:st.t==='mes'?min(mEnd(d.slice(0,7)),today()):min(min(wkEnd(wkKey(d)),mEnd(d.slice(0,7))),today())};
-function novo(){st.id='';st.g=op.g;limpa()}
+/* jogo sugerido: o filtrado; senão, o da última operação */
+const jogo=()=>S.set.gm!=='all'&&S.games.some(x=>x.id===S.set.gm)?S.set.gm:(R.at(-1)?.g.id||S.games[0].id);
+function novo(){if(st.id)st.g=jogo();st.id='';limpa()}
 function limpa(){dlg.querySelector('#bn53v').value='';dlg.querySelector('#bn53k').checked=true}
 function muda(m){upd();build();paint();toast(m)}
 function grava(){const i=dlg.querySelector('#bn53v'),v=num(i.value),bk=dlg.querySelector('#bn53k').checked?1:0;
@@ -2530,14 +2535,15 @@ function paint(){
  dlg.querySelectorAll('[data-bnt]').forEach(b=>{const on=b.dataset.bnt===st.t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  dlg.querySelector('.bn53p strong').textContent=nome(st.t,st.d);
  dlg.querySelector('[data-bnn="1"]').disabled=per(st.t,st.d)===per(st.t,today());
+ const g=dlg.querySelector('.bn53g');g.hidden=S.games.length<2;dlg.classList.toggle('g2',!g.hidden);g.innerHTML=S.games.map(x=>`<option value="${E(x.id)}"${x.id===st.g?' selected':''}>${E(x.name)}</option>`).join('');
  {const k=dlg.querySelector('.bn53ok'),n=st.id?'Salvar':'Adicionar';k.textContent=st.id?'✓':'+';k.title=n;k.setAttribute('aria-label',n)}
  dlg.querySelector('.bn53l').innerHTML=doPer().map(b=>`<div class="bn53r${b.id===st.id?' on':''}"><button type="button" data-bne="${E(b.id)}" title="Editar"><b>+${money(b.v)}</b>${S.games.length>1?`<small>${E(S.games.find(g=>g.id===b.g)?.name||'')}</small>`:''}${b.bk?'':'<small>fora da banca</small>'}</button><button type="button" data-bndel="${E(b.id)}" title="Excluir" aria-label="Excluir bônus">✕</button></div>`).join('')}
-const painel=(box,on)=>{if(!box)return;togglePanel(box,on);box.closest('.op')?.querySelector('[data-bn53]')?.setAttribute('aria-expanded',String(on))};
-window.addEventListener('click',e=>{const b=e.target.closest?.('[data-bn53]');if(!b)return;e.preventDefault();e.stopPropagation();
- const el=b.closest('.op'),box=el?.querySelector('.bnp53'),o=S.ops.find(x=>x.id===el?.dataset.id);if(!box||!o)return;
- if(panelOpen(box)){painel(box,false);return}
- if(!dlg)make();const old=dlg.parentElement;
- if(old&&old!==box&&old.isConnected){old.hidden=true;old.closest('.op')?.querySelector('[data-bn53]')?.setAttribute('aria-expanded','false')}
- op=o;st={t:'dia',d:'',g:o.g,id:''};st.d=base();limpa();box.append(dlg);paint();painel(box,true);
- if(matchMedia('(hover:hover)').matches)dlg.querySelector('#bn53v').focus({preventScroll:true})},true);
+const add=document.getElementById('add');if(!add)return;
+add.insertAdjacentHTML('afterend',`<button type="button" id="bn53a" title="Bônus e rakeback" aria-label="Bônus e rakeback" aria-expanded="false">${GIFT}</button>`);
+add.parentElement.insertAdjacentHTML('beforeend','<div class="bnp53" hidden></div>');
+const bt=document.getElementById('bn53a'),box=add.parentElement.querySelector('.bnp53');
+bt.addEventListener('click',()=>{const on=!panelOpen(box);
+ if(on){if(!dlg){make();box.append(dlg)}st={t:st.t,d:anda(st.t,today(),0),g:jogo(),id:''};limpa();paint()}
+ togglePanel(box,on);bt.classList.toggle('on',on);bt.setAttribute('aria-expanded',String(on));
+ if(on&&matchMedia('(hover:hover)').matches)dlg.querySelector('#bn53v').focus({preventScroll:true})});
 })();
