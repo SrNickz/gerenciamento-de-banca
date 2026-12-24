@@ -2324,3 +2324,12 @@ html[data-ef~=numberGlow]:not([data-ef~=neon]) .card b{text-shadow:0 0 calc(var(
 html[data-mobile-app="1"] #t-ops>.bar #add:not(#k1){grid-row:1;width:calc(100% - 54px)!important}
 @layer banca-v53{html[data-mobile-app="1"] #t-ops>.bar #bn53a:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5):not(#k6):not(#k7):not(#k8):not(#k9){grid-column:2;grid-row:1;justify-self:end;align-self:stretch;width:46px!important;height:auto!important}}
 html[data-mobile-app="1"] #t-ops>.bar>.bnp53{grid-row:2}
+/* v53dp: calendário do site no painel do bônus — verde do painel, dias futuros apagados e a semana marcada inteira */
+.tp53.g53{--date:var(--ok);border-radius:18px;padding:12px}
+.tp53.g53 button:not(#k1):not(#k2):not(#k3):not(#k4){border-radius:10px}
+.tp53 button:disabled:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5){opacity:.28;pointer-events:none}
+.tp53.g53 .tp53-days{gap:3px 0}
+.tp53.g53 .tp53-days button.wk.on:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5){border-radius:0}
+.tp53.g53 .tp53-days button.wk.on:nth-child(7n+1):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5){border-radius:10px 0 0 10px}
+.tp53.g53 .tp53-days button.wk.on:nth-child(7n):not(#k1):not(#k2):not(#k3):not(#k4):not(#k5){border-radius:0 10px 10px 0}
+.tp53.g53 .tp53-foot button[data-tp=ok]:not(#k1):not(#k2):not(#k3):not(#k4):not(#k5){display:none}

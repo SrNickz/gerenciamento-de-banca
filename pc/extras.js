@@ -852,6 +852,9 @@ const NUMFX=(()=>{
 
  const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 
+ /* segunda-feira da semana de uma data */
+ const seg=v=>{const d=new Date(v+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
+
  function ensure(){
   if(pop)return;
   pop=document.createElement('div');
@@ -862,7 +865,7 @@ const NUMFX=(()=>{
   document.body.append(pop);
  }
 
- const foot=now=>`<div class="tp53-foot"><button type="button" tabindex="-1" data-tp="now">${now}</button><button type="button" tabindex="-1" data-tp="clear">Limpar</button><button type="button" tabindex="-1" data-tp="ok" class="primary">OK</button></div>`;
+ const foot=now=>`<div class="tp53-foot"><button type="button" tabindex="-1" data-tp="now">${now}</button>${inp?.required?'':'<button type="button" tabindex="-1" data-tp="clear">Limpar</button>'}<button type="button" tabindex="-1" data-tp="ok" class="primary">OK</button></div>`;
 
  /* ---------- horário ---------- */
  function renderTime(){
@@ -886,11 +889,11 @@ const NUMFX=(()=>{
  /* ---------- data ---------- */
  function renderDate(){
   const y=view.y,m=view.m,start=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
-  const cur=inp.value,today=ymd(new Date());
+  const cur=inp.value,today=ymd(new Date()),max=inp.max,wk=inp.dataset.wk53!==undefined&&cur?seg(cur):''; // v53dp: respeita o max do campo; data-wk53 marca a semana inteira
   let cells='';
   for(let i=0;i<start;i++)cells+='<i></i>';
   for(let d=1;d<=days;d++){const v=y+'-'+pad(m+1)+'-'+pad(d);
-   cells+=`<button type="button" tabindex="-1" data-d="${v}" class="${v===cur?'on':''}${v===today?' today':''}">${d}</button>`}
+   cells+=`<button type="button" tabindex="-1" data-d="${v}" class="${v===cur||wk&&seg(v)===wk?'on':''}${wk?' wk':''}${v===today?' today':''}"${max&&v>max?' disabled':''}>${d}</button>`}
   pop.setAttribute('aria-label','Escolher data');
   pop.innerHTML=`<div class="tp53-nav"><button type="button" tabindex="-1" data-nav="-1" aria-label="Mês anterior">‹</button><b>${MESES[m]} ${y}</b><button type="button" tabindex="-1" data-nav="1" aria-label="Próximo mês">›</button></div>`+
    `<div class="tp53-week">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="tp53-days">${cells}</div>`+foot('Hoje');
@@ -901,11 +904,11 @@ const NUMFX=(()=>{
   const y=view.y,cur=inp.value,now=new Date(),nowV=now.getFullYear()+'-'+pad(now.getMonth()+1);
   pop.setAttribute('aria-label','Escolher mês');
   pop.innerHTML=`<div class="tp53-nav"><button type="button" tabindex="-1" data-nav="-12" aria-label="Ano anterior">‹</button><b>${y}</b><button type="button" tabindex="-1" data-nav="12" aria-label="Próximo ano">›</button></div>`+
-   `<div class="tp53-months">${MES3.map((n,i)=>{const v=y+'-'+pad(i+1);return `<button type="button" tabindex="-1" data-mo="${v}" class="${v===cur?'on':''}${v===nowV?' today':''}">${n}</button>`}).join('')}</div>`+foot('Este mês');
+   `<div class="tp53-months">${MES3.map((n,i)=>{const v=y+'-'+pad(i+1);return `<button type="button" tabindex="-1" data-mo="${v}" class="${v===cur?'on':''}${v===nowV?' today':''}"${inp.max&&v>inp.max?' disabled':''}>${n}</button>`}).join('')}</div>`+foot('Este mês');
  }
 
  function render(){
-  pop.dataset.kind=kind;
+  pop.dataset.kind=kind;pop.classList.toggle('g53',!!inp?.dataset.ok53);
   if(kind==='time'){renderTime();markTime(true)}else if(kind==='date')renderDate();else renderMonth();
  }
 

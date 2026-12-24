@@ -2500,14 +2500,15 @@ const doPer=()=>BN().filter(b=>b.t===st.t&&per(b.t,b.d)===per(st.t,st.d));
 function make(){
  dlg=document.createElement('form');dlg.noValidate=true;
  dlg.innerHTML=`<div class="bn53seg" role="group" aria-label="Tipo">${Object.entries(T).map(([k,[a,b]])=>`<button type="button" data-bnt="${k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
- <div class="bn53p"><button type="button" data-bnn="-1" aria-label="Período anterior">‹</button><button type="button" class="bn53d" data-bnc title="Escolher no calendário"><strong aria-live="polite"></strong><input type="date" tabindex="-1" aria-hidden="true"></button><button type="button" data-bnn="1" aria-label="Próximo período">›</button></div>
+ <div class="bn53p"><button type="button" data-bnn="-1" aria-label="Período anterior">‹</button><button type="button" class="bn53d" data-bnc title="Escolher no calendário"><strong aria-live="polite"></strong><input type="date" required data-ok53="1" tabindex="-1" aria-hidden="true"></button><button type="button" data-bnn="1" aria-label="Próximo período">›</button></div>
  <select class="bn53g" aria-label="Jogo"></select>
  <label class="bn53v"><span>R$</span><input id="bn53v" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Valor"></label>
  <button type="submit" class="primary bn53ok"></button>
  <div class="bn53f"><label class="bn53k"><input type="checkbox" id="bn53k"><span>Somar na banca</span></label><div class="bn53l"></div></div>`;
  dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if(D.bnt){st.t=D.bnt;novo();st.d=anda(st.t,today(),0);paint()}
-  else if('bnc' in D){const i=b.querySelector('input');i.type=st.t==='mes'?'month':'date';const c=st.t==='mes'?7:10;i.max=today().slice(0,c);i.value=st.d.slice(0,c);try{i.showPicker()}catch(_){i.focus()}}
+  /* calendário do próprio site (extras.js, .tp53): abre pelo clique no campo escondido */
+  else if('bnc' in D){const i=b.querySelector('input');if(e.target===i)return;const c=st.t==='mes'?7:10;i.type=st.t==='mes'?'month':'date';i.toggleAttribute('data-wk53',st.t==='sem');i.max=today().slice(0,c);i.value=st.d.slice(0,c);i.click()}
   else if(D.bnn){st.d=anda(st.t,st.d,+D.bnn);novo();paint()}
   else if(D.bne){const x=(S.bonus||[]).find(y=>y.id===D.bne);if(!x)return;st.id=x.id;st.g=x.g;dlg.querySelector('#bn53v').value=String(x.v).replace('.',',');dlg.querySelector('#bn53k').checked=!!x.bk;paint();dlg.querySelector('#bn53v').focus()}
   else if(D.bndel){if(!D.sure){D.sure='1';b.textContent='✓';b.title='Clique de novo para excluir';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.title='Excluir'}},3000);return}
