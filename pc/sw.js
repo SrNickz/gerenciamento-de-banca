@@ -1,7 +1,5 @@
-/* Controle de Banca · PC — cópia offline do site.
-   Com o servidor desligado, https://localhost:8765/pc/ continua abrindo (mesmo endereço = mesmos dados
-   do navegador). Somente arquivos do app; /api/ e dados nunca passam pelo cache.
-   Ao ligar o servidor de novo, a sincronização envia sozinha o que foi feito offline. */
+/* Controle de Banca · PC — cópia offline do site: sem internet o site continua abrindo com os dados
+   guardados no navegador. Somente arquivos do app; /api/ e dados nunca passam pelo cache. */
 const CACHE_NAME='controle-banca-pc-v52-nuvem';
 const APP_ASSETS=['./','./index.html','./style.css','./pro.css','./kit.css','./charts-lite.js','./core.js','./motion.js','./render.js','./ui.js','./effects.js','./pages.js','./extras.js','./particles.js','./features.js','./app.js','./ready.js','./nuvem.js','./nuvem-config.js','./nuvem-inicio.js','./icon-192.png','./icon-512.png','./favicon-32.png','./boot.js','./boot2.js'];
 self.addEventListener('install',event=>{
@@ -20,7 +18,7 @@ self.addEventListener('fetch',event=>{
   if(url.pathname.startsWith('/api/')||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
   const key=req.mode==='navigate'?'./index.html':req;
   const fromCache=()=>caches.open(CACHE_NAME).then(c=>c.match(key,{ignoreSearch:true}));
-  // Rede primeiro (servidor ligado = sempre a versão nova). Servidor desligado: a conexão é recusada na hora
+  // Rede primeiro (com internet = sempre a versão nova). Sem internet: a conexão falha na hora
   // e a cópia salva abre direto; se a rede travar, a cópia abre após 2,5 s.
   event.respondWith(new Promise(resolve=>{
     let done=false;

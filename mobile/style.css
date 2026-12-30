@@ -2254,8 +2254,8 @@ html[data-nav-buttons] #tabs button[data-t]:active{scale:1!important;transform:n
 @keyframes stopBannerEntrance{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#t-stats #alerts .alert{animation:none}}
 
-/* Sincronização LAN: indicadores e diálogo de pareamento */
-#lan-status{position:fixed;right:12px;bottom:12px;z-index:9998;background:#172130;color:#e5efff;border:1px solid #43556d;border-radius:12px;padding:7px 11px;font:12px system-ui;box-shadow:0 6px 18px #0005;cursor:pointer;max-width:220px}#lan-status[data-ok="1"]{border-color:#2bb77d}#lan-status[data-bad="1"]{border-color:#db9654}#lan-dialog{border:1px solid #516783;border-radius:16px;background:#172130;color:#e5efff;max-width:min(90vw,420px);padding:22px;box-shadow:0 20px 60px #0009}#lan-dialog::backdrop{background:#000a}#lan-dialog input{display:block;width:100%;box-sizing:border-box;padding:12px;margin:12px 0;background:#0c141e;color:white;border:1px solid #66809d;border-radius:9px;font-size:20px;letter-spacing:2px}#lan-dialog button{padding:10px 16px;margin:4px;border-radius:8px}#lan-dialog .lan-error{color:#ffb6a5;min-height:22px}#lan-dialog p{line-height:1.5;font:14px system-ui}
+/* Sincronização: indicador no canto */
+#lan-status{position:fixed;right:12px;bottom:12px;z-index:9998;background:#172130;color:#e5efff;border:1px solid #43556d;border-radius:12px;padding:7px 11px;font:12px system-ui;box-shadow:0 6px 18px #0005;cursor:pointer;max-width:220px}#lan-status[data-ok="1"]{border-color:#2bb77d}#lan-status[data-bad="1"]{border-color:#db9654}
 
 /* Ultra Pro: o editor de jogos não pode alargar a página em janelas médias.
    Os campos passam para a próxima linha em vez de extrapolar a coluna. */

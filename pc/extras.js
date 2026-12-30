@@ -428,7 +428,7 @@ function initExtras(){
      if(file.size>4_000_000)throw new Error('O arquivo supera o limite de 4 MB.');
      const raw=await file.text(),p=JSON.parse(raw);
      if(!validBackupShape(p))throw new Error('Estrutura de backup inválida ou incompatível.');
-     if(!confirm(`Importar ${p.ops.length} operações e ${p.games.length} jogos? Isso substituirá os dados deste dispositivo e poderá sincronizar as mudanças via Wi-Fi. Recomendamos baixar antes uma cópia dos dados atuais.`))return;
+     if(!confirm(`Importar ${p.ops.length} operações e ${p.games.length} jogos? Isso substituirá os dados deste dispositivo e poderá sincronizar as mudanças com a nuvem. Recomendamos baixar antes uma cópia dos dados atuais.`))return;
      // Nunca substituir dados se não foi possível proteger o estado anterior.
      try{localStorage.setItem('banca-backup-antes-importacao-'+Date.now(),JSON.stringify(S))}
      catch(_){throw new Error('Não foi possível guardar a cópia de recuperação. Baixe um backup e libere espaço antes de importar.')}
@@ -836,7 +836,7 @@ const NUMFX=(()=>{
  };
 })();
 
-/* ===== Seletores de horário, data e mês (antes em pickers.js; o servidor do site só entrega os arquivos da lista dele) ===== */
+/* ===== Seletores de horário, data e mês  ===== */
 /* Controle de Banca · pickers.js
    v53bt — seletores de horário, data e mês no visual do site, no lugar das janelinhas cinzas do navegador.
    Valem para todos os campos type=time, type=date e type=month. Continua dando para digitar direto no campo;

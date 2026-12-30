@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin)return;
   // Nunca armazenar respostas privadas nem operar fora da pasta mobile.
   if(url.pathname.startsWith('/api/')||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
-  // Rede primeiro, mas com limite de tempo: sem Wi-Fi de casa (4G, por exemplo) o endereço do PC nunca responde,
+  // Rede primeiro, mas com limite de tempo: com internet ruim o site pode demorar a responder,
   // então depois de 2,5 s abre a cópia salva e o app funciona com os dados do próprio celular.
   const key=req.mode==='navigate'?'./index.html':req;
   event.respondWith(new Promise(resolve=>{
